@@ -592,8 +592,8 @@ return data;
     email: normalizeEmail(email),
     password,
     options: {
-      emailRedirectTo:
-        "https://blessthishome.github.io/blessthishome/volunteer-hub/",
+            emailRedirectTo:
+        "https://volunteer.blessthishome.org/",
       data: {
         first_name: cleanName(firstName),
         last_name: cleanName(lastName),
@@ -657,8 +657,8 @@ return data;
       );
     }
 
-    const redirectTo =
-  "https://blessthishome.github.io/blessthishome/volunteer-hub/set-password.html";
+        const redirectTo =
+      "https://volunteer.blessthishome.org/set-password.html";
 
     const { error } =
       await state.supabase.auth
