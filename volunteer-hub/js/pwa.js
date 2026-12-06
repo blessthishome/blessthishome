@@ -607,18 +607,562 @@
       );
     }
 
-    /*
-     * Notification controls remain hidden until the
-     * secure notification backend is configured.
-     */
-
-    setPwaVisibility(
-      notificationSettings,
-      false
-    );
+   renderNotificationInterface();
   }
 
 
+  /* =====================================================
+     AUTHENTICATED PUSH NOTIFICATION MANAGEMENT
+     ===================================================== */
+
+  let notificationBusy = false;
+  let notificationRegistered = false;
+  let notificationOwner = null;
+
+  function getNotificationConfig() {
+    return window.BTH_CONFIG?.pushNotifications;
+  }
+
+  function getActiveNotificationAccount() {
+
+    const state = window.BTH_STATE;
+
+    if (
+      !state ||
+      state.demoMode ||
+      !state.supabase ||
+      !state.profile?.id ||
+      state.profile.account_status !== "active"
+    ) {
+      return null;
+    }
+
+    return state;
+  }
+
+  function setNotificationFeedback(message, type = "") {
+
+    const element =
+      document.getElementById(
+        "pwaNotificationFeedback"
+      );
+
+    if (!element) {
+      return;
+    }
+
+    element.textContent = message || "";
+
+    element.classList.toggle(
+      "is-error",
+      type === "error"
+    );
+
+    element.classList.toggle(
+      "is-success",
+      type === "success"
+    );
+  }
+
+  async function callNotificationBackend(payload) {
+
+    const account =
+      getActiveNotificationAccount();
+
+    const config =
+      getNotificationConfig();
+
+    if (!account || !config?.enabled) {
+      throw new Error(
+        "An active Volunteer Hub account is required."
+      );
+    }
+
+    if (
+      window.location.origin !==
+      config.productionOrigin
+    ) {
+      throw new Error(
+        "Open Volunteer Hub using its official website."
+      );
+    }
+
+    const { data, error } =
+      await account.supabase.auth.getSession();
+
+    if (error || !data.session?.access_token) {
+      throw new Error(
+        "Your session has expired. Please sign in again."
+      );
+    }
+
+    if (
+      data.session.user.id !== account.profile.id
+    ) {
+      throw new Error(
+        "Your account session could not be verified."
+      );
+    }
+
+    const response =
+      await account.supabase.functions.invoke(
+        config.functionName,
+        {
+          headers: {
+            Authorization:
+              `Bearer ${data.session.access_token}`
+          },
+          body: payload
+        }
+      );
+
+    if (response.error) {
+
+      let message =
+        response.error.message ||
+        "Notification service unavailable.";
+
+      try {
+
+        const details =
+          await response.error.context.json();
+
+        if (details?.error) {
+          message = details.error;
+        }
+
+      } catch {
+        // Retain the original error message.
+      }
+
+      throw new Error(message);
+    }
+
+    if (!response.data?.success) {
+      throw new Error(
+        response.data?.error ||
+        "The notification operation was unsuccessful."
+      );
+    }
+
+    return response.data;
+  }
+
+  function renderNotificationInterface() {
+
+    const config =
+      getNotificationConfig();
+
+    const account =
+      getActiveNotificationAccount();
+
+    const settings =
+      document.getElementById(
+        "pwaNotificationSettings"
+      );
+
+    const status =
+      document.getElementById(
+        "pwaNotificationStatus"
+      );
+
+    const enableButton =
+      document.getElementById(
+        "pwaEnableNotificationsButton"
+      );
+
+    const disableButton =
+      document.getElementById(
+        "pwaDisableNotificationsButton"
+      );
+
+    const testButton =
+      document.getElementById(
+        "pwaTestNotificationButton"
+      );
+
+    if (!settings || !status) {
+      return;
+    }
+
+    const eligible = Boolean(
+      config?.enabled &&
+      account &&
+      window.location.origin ===
+        config.productionOrigin
+    );
+
+    setPwaVisibility(settings, eligible);
+
+    if (!eligible) {
+      notificationRegistered = false;
+      notificationOwner = null;
+      return;
+    }
+
+    if (
+      notificationOwner !== account.profile.id
+    ) {
+      notificationRegistered = false;
+      notificationOwner = null;
+    }
+
+    setPwaVisibility(enableButton, false);
+    setPwaVisibility(disableButton, false);
+    setPwaVisibility(testButton, false);
+
+    if (isIOS() && !isInstalled()) {
+
+      status.textContent =
+        "Install Volunteer Hub on your Home Screen to enable push notifications.";
+
+      return;
+    }
+
+    if (!supportsPush()) {
+
+      status.textContent =
+        "Push notifications are not supported by this browser or device.";
+
+      return;
+    }
+
+    if (!pwaState.registration?.active) {
+
+      status.textContent =
+        "Preparing notification services. Please try again shortly.";
+
+      return;
+    }
+
+    const permission =
+      getNotificationPermission();
+
+    if (permission === "denied") {
+
+      status.textContent =
+        "Notifications are blocked. Check your device notification settings.";
+
+      setPwaVisibility(disableButton, true);
+
+    } else if (
+      permission === "granted" &&
+      notificationRegistered
+    ) {
+
+      status.textContent =
+        "Push notifications are enabled on this device.";
+
+      setPwaVisibility(disableButton, true);
+
+      setPwaVisibility(
+        testButton,
+        account.profile.role === "admin"
+      );
+
+    } else {
+
+      status.textContent =
+        permission === "granted"
+          ? "Notification permission granted. Enable notifications to register this device."
+          : "Enable notifications to receive Volunteer Hub updates on this device.";
+
+      setPwaVisibility(enableButton, true);
+
+      if (permission === "granted") {
+        setPwaVisibility(disableButton, true);
+      }
+    }
+
+    [
+      enableButton,
+      disableButton,
+      testButton
+    ].forEach((button) => {
+
+      if (button) {
+        button.disabled = notificationBusy;
+      }
+
+    });
+  }
+
+  async function enableDeviceNotifications() {
+
+    if (notificationBusy) {
+      return;
+    }
+
+    const account =
+      getActiveNotificationAccount();
+
+    const config =
+      getNotificationConfig();
+
+    if (
+      !account ||
+      !config?.enabled ||
+      window.location.origin !==
+        config.productionOrigin
+    ) {
+      return;
+    }
+
+    notificationBusy = true;
+
+    setNotificationFeedback(
+      "Enabling notifications..."
+    );
+
+    renderNotificationInterface();
+
+    try {
+
+      const permission =
+        await requestNotificationPermission();
+
+      if (permission.status !== "granted") {
+        throw new Error(
+          "Notification permission was not granted."
+        );
+      }
+
+      const subscription =
+        await subscribeToPush(
+          config.vapidPublicKey
+        );
+
+      await callNotificationBackend({
+        action: "subscribe",
+        subscription,
+        deviceLabel: isIOS()
+          ? "Apple mobile device"
+          : "Volunteer Hub device"
+      });
+
+      notificationRegistered = true;
+      notificationOwner = account.profile.id;
+
+      setNotificationFeedback(
+        "Notifications enabled successfully.",
+        "success"
+      );
+
+    } catch (error) {
+
+      notificationRegistered = false;
+      notificationOwner = null;
+
+      setNotificationFeedback(
+        error.message ||
+          "Unable to enable notifications.",
+        "error"
+      );
+
+    } finally {
+
+      notificationBusy = false;
+
+      renderNotificationInterface();
+    }
+  }
+
+  async function removeDeviceRegistration() {
+
+    const subscription =
+      await getPushSubscription();
+
+    if (subscription) {
+
+      await callNotificationBackend({
+        action: "unsubscribe",
+        endpoint: subscription.endpoint
+      });
+
+      const removed =
+        await subscription.unsubscribe();
+
+      if (!removed) {
+        throw new Error(
+          "The device subscription could not be removed. Please try again."
+        );
+      }
+    }
+
+    notificationRegistered = false;
+    notificationOwner = null;
+  }
+
+  async function disableDeviceNotifications() {
+
+    if (notificationBusy) {
+      return;
+    }
+
+    notificationBusy = true;
+
+    setNotificationFeedback(
+      "Disabling notifications..."
+    );
+
+    renderNotificationInterface();
+
+    try {
+
+      await removeDeviceRegistration();
+
+      setNotificationFeedback(
+        "Notifications disabled on this device.",
+        "success"
+      );
+
+    } catch (error) {
+
+      setNotificationFeedback(
+        error.message ||
+          "Unable to disable notifications.",
+        "error"
+      );
+
+    } finally {
+
+      notificationBusy = false;
+
+      renderNotificationInterface();
+    }
+  }
+
+  async function sendTestNotification() {
+
+    const account =
+      getActiveNotificationAccount();
+
+    if (
+      notificationBusy ||
+      !notificationRegistered ||
+      account?.profile.role !== "admin"
+    ) {
+      return;
+    }
+
+    notificationBusy = true;
+
+    setNotificationFeedback(
+      "Sending test notification..."
+    );
+
+    renderNotificationInterface();
+
+    try {
+
+      const result =
+        await callNotificationBackend({
+          action: "test"
+        });
+
+      setNotificationFeedback(
+        `Push service accepted ${result.delivered} notification(s). Check your device.`,
+        "success"
+      );
+
+    } catch (error) {
+
+      setNotificationFeedback(
+        error.message ||
+          "Unable to send test notification.",
+        "error"
+      );
+
+    } finally {
+
+      notificationBusy = false;
+
+      renderNotificationInterface();
+    }
+  }
+
+  function initializeNotificationInterface() {
+
+    const enableButton =
+      document.getElementById(
+        "pwaEnableNotificationsButton"
+      );
+
+    const disableButton =
+      document.getElementById(
+        "pwaDisableNotificationsButton"
+      );
+
+    const feedback =
+      document.getElementById(
+        "pwaNotificationFeedback"
+      );
+
+    enableButton?.addEventListener(
+      "click",
+      enableDeviceNotifications
+    );
+
+    disableButton?.addEventListener(
+      "click",
+      disableDeviceNotifications
+    );
+
+    if (
+      feedback &&
+      !document.getElementById(
+        "pwaTestNotificationButton"
+      )
+    ) {
+
+      const testButton =
+        document.createElement("button");
+
+      testButton.id =
+        "pwaTestNotificationButton";
+
+      testButton.type = "button";
+
+      testButton.className =
+        "button button-secondary button-full is-hidden";
+
+      testButton.textContent =
+        "Send Test Notification";
+
+      feedback.before(testButton);
+
+      testButton.addEventListener(
+        "click",
+        sendTestNotification
+      );
+    }
+
+    const appShell =
+      document.getElementById("appShell");
+
+    if (appShell) {
+
+      const observer =
+        new MutationObserver(
+          renderNotificationInterface
+        );
+
+      observer.observe(appShell, {
+        attributes: true,
+        attributeFilter: ["class"]
+      });
+    }
+
+    navigator.serviceWorker?.addEventListener(
+      "controllerchange",
+      renderNotificationInterface
+    );
+
+    renderNotificationInterface();
+  }
+
+
+   
   /* =====================================================
      HANDLE INSTALLATION BUTTON
      ===================================================== */
@@ -727,6 +1271,8 @@
 
     pwaInterfaceInitialized = true;
 
+     initializeNotificationInterface();
+
     const authButton =
       document.getElementById("pwaAuthInstallButton");
 
@@ -806,6 +1352,7 @@
      PUBLIC PWA INTERFACE
      ===================================================== */
 
+  
   window.BTHPWA = Object.freeze({
 
     initialize,
@@ -826,9 +1373,20 @@
 
     subscribeToPush,
 
-    unsubscribeFromPush
+    unsubscribeFromPush,
+
+    enableDeviceNotifications,
+
+    disableDeviceNotifications,
+
+    removeDeviceRegistration,
+
+    renderNotificationInterface,
+
+    sendTestNotification
 
   });
+
 
 
   /* =====================================================
