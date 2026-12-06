@@ -1242,3 +1242,29 @@
     background: var(--quiet);
   }
 }
+
+/* =========================================================
+   EDIT SHIFT — ASSIGNED VOLUNTEERS
+   ========================================================= */
+
+@media (max-width: 680px) {
+  #editShiftVolunteersSection {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #editShiftAssignedVolunteers {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #editShiftVolunteerSelect {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #editShiftAddVolunteerButton {
+    width: 100%;
+  }
+}
