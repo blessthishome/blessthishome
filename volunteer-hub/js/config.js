@@ -31,6 +31,21 @@
     appName: "Bless This Home Volunteer Hub",
 
     /**
+ * Push notification configuration
+ */
+pushNotifications: Object.freeze({
+  enabled: true,
+
+  vapidPublicKey:
+    "BKD2Z3DNyYmeQsvSM43e4vtTULJlixCZtWw7tKSvw_UaZJa7jMVNzJMhTKqRdRlOBRUPfFluAPcBsOwxSC_dEdY",
+
+  functionName: "volunteer-hub-push",
+
+  productionOrigin:
+    "https://volunteer.blessthishome.org"
+}),
+    
+    /**
      * Local testing
      */
     demoMode: false,
