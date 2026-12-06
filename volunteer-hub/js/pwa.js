@@ -467,12 +467,325 @@
     return removed;
   }
 
+     /* =====================================================
+     PWA INSTALLATION AND DEVICE SETTINGS INTERFACE
+     ===================================================== */
+
+  let pwaInterfaceInitialized = false;
+  let installationInProgress = false;
+
+  function setPwaVisibility(element, visible) {
+    if (!element) {
+      return;
+    }
+
+    element.classList.toggle(
+      "is-hidden",
+      !visible
+    );
+  }
+
+  function setPwaInstructions(element, message) {
+    if (!element) {
+      return;
+    }
+
+    element.textContent = message || "";
+
+    setPwaVisibility(
+      element,
+      Boolean(message)
+    );
+  }
+
+  function renderPwaInterface() {
+
+    const status = getStatus();
+
+    const authPanel =
+      document.getElementById("pwaAuthInstallPanel");
+
+    const authButton =
+      document.getElementById("pwaAuthInstallButton");
+
+    const authInstructions =
+      document.getElementById("pwaAuthInstallInstructions");
+
+    const deviceSettings =
+      document.getElementById("pwaDeviceSettings");
+
+    const installationStatus =
+      document.getElementById("pwaInstallationStatus");
+
+    const profileButton =
+      document.getElementById("pwaProfileInstallButton");
+
+    const profileInstructions =
+      document.getElementById("pwaProfileInstallInstructions");
+
+    const notificationSettings =
+      document.getElementById("pwaNotificationSettings");
+
+    const canOfferInstallation =
+      status.secureContext &&
+      status.serviceWorkerSupported &&
+      !status.registrationError &&
+      !status.installed;
+
+    setPwaVisibility(
+      authPanel,
+      canOfferInstallation
+    );
+
+    setPwaVisibility(
+      deviceSettings,
+      true
+    );
+
+    setPwaVisibility(
+      profileButton,
+      canOfferInstallation
+    );
+
+    if (installationStatus) {
+
+      if (status.installed) {
+
+        installationStatus.textContent =
+          "Volunteer Hub is installed on this device.";
+
+      } else if (!status.secureContext) {
+
+        installationStatus.textContent =
+          "App installation requires a secure connection.";
+
+      } else if (!status.serviceWorkerSupported) {
+
+        installationStatus.textContent =
+          "App installation is not supported by this browser.";
+
+      } else if (status.registrationError) {
+
+        installationStatus.textContent =
+          "App installation is temporarily unavailable.";
+
+      } else if (!status.serviceWorkerRegistered) {
+
+        installationStatus.textContent =
+          "Preparing Volunteer Hub for installation...";
+
+      } else {
+
+        installationStatus.textContent =
+          "You are currently using Volunteer Hub in your browser.";
+
+      }
+    }
+
+    if (authButton) {
+      authButton.disabled =
+        installationInProgress ||
+        !status.serviceWorkerRegistered;
+    }
+
+    if (profileButton) {
+      profileButton.disabled =
+        installationInProgress ||
+        !status.serviceWorkerRegistered;
+    }
+
+    if (status.installed) {
+
+      setPwaInstructions(
+        authInstructions,
+        ""
+      );
+
+      setPwaInstructions(
+        profileInstructions,
+        ""
+      );
+    }
+
+    /*
+     * Notification controls remain hidden until the
+     * secure notification backend is configured.
+     */
+
+    setPwaVisibility(
+      notificationSettings,
+      false
+    );
+  }
+
+
+  /* =====================================================
+     HANDLE INSTALLATION BUTTON
+     ===================================================== */
+
+  async function handlePwaInstallation(instructionsId) {
+
+    if (installationInProgress) {
+      return;
+    }
+
+    const instructions =
+      document.getElementById(instructionsId);
+
+    installationInProgress = true;
+
+    setPwaInstructions(
+      instructions,
+      ""
+    );
+
+    renderPwaInterface();
+
+    try {
+
+      const result = await installApp();
+
+      switch (result.status) {
+
+        case "already-installed":
+
+          setPwaInstructions(
+            instructions,
+            "Volunteer Hub is already installed."
+          );
+
+          break;
+
+        case "accepted":
+
+          setPwaInstructions(
+            instructions,
+            "Installation accepted. Open Volunteer Hub from your Home Screen or applications menu when available."
+          );
+
+          break;
+
+        case "dismissed":
+
+          setPwaInstructions(
+            instructions,
+            "Installation cancelled. You can install Volunteer Hub at any time."
+          );
+
+          break;
+
+        case "manual-install":
+
+          setPwaInstructions(
+            instructions,
+            result.instructions
+          );
+
+          break;
+
+        default:
+
+          setPwaInstructions(
+            instructions,
+            "Please use your browser menu to install Volunteer Hub, if available."
+          );
+
+          break;
+      }
+
+    } catch (error) {
+
+      console.error(
+        "[BTH PWA] Installation failed:",
+        error
+      );
+
+      setPwaInstructions(
+        instructions,
+        "Installation could not be completed. Please try again or use your browser's installation menu."
+      );
+
+    } finally {
+
+      installationInProgress = false;
+
+      renderPwaInterface();
+
+    }
+  }
+
+
+  /* =====================================================
+     INITIALIZE PWA INTERFACE
+     ===================================================== */
+
+  function initializePwaInterface() {
+
+    if (pwaInterfaceInitialized) {
+      return;
+    }
+
+    pwaInterfaceInitialized = true;
+
+    const authButton =
+      document.getElementById("pwaAuthInstallButton");
+
+    const profileButton =
+      document.getElementById("pwaProfileInstallButton");
+
+    if (authButton) {
+
+      authButton.addEventListener(
+        "click",
+        function () {
+          handlePwaInstallation(
+            "pwaAuthInstallInstructions"
+          );
+        }
+      );
+    }
+
+    if (profileButton) {
+
+      profileButton.addEventListener(
+        "click",
+        function () {
+          handlePwaInstallation(
+            "pwaProfileInstallInstructions"
+          );
+        }
+      );
+    }
+
+    window.addEventListener(
+      "bth:pwa-status",
+      renderPwaInterface
+    );
+
+    window.addEventListener(
+      "pageshow",
+      renderPwaInterface
+    );
+
+    document.addEventListener(
+      "visibilitychange",
+      function () {
+
+        if (document.visibilityState === "visible") {
+          renderPwaInterface();
+        }
+
+      }
+    );
+
+    renderPwaInterface();
+  }
 
   /* =====================================================
      INITIALIZATION
      ===================================================== */
 
-  async function initialize() {
+    async function initialize() {
 
     if (pwaState.initialized) {
       return getStatus();
@@ -480,13 +793,14 @@
 
     pwaState.initialized = true;
 
+    initializePwaInterface();
+
     await registerServiceWorker();
 
     notifyStatusChange();
 
     return getStatus();
   }
-
 
   /* =====================================================
      PUBLIC PWA INTERFACE
