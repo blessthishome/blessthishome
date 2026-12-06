@@ -1362,3 +1362,60 @@
     padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   }
 }
+
+
+/* =======================================================
+   PWA DESKTOP LAYOUT AND FINAL ALIGNMENT
+   ======================================================= */
+
+@media (width > 860px) {
+  .auth-shell:has(> .pwa-install-panel:not(.is-hidden)) {
+    grid-template-rows: auto auto;
+    align-content: center;
+    row-gap: 1rem;
+  }
+
+  .auth-shell:has(> .pwa-install-panel:not(.is-hidden))
+    > .auth-brand {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+
+  .auth-shell > .pwa-install-panel:not(.is-hidden) {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .auth-shell:has(> .pwa-install-panel:not(.is-hidden))
+    > .auth-card {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+}
+
+/* Match existing profile form width. */
+
+.pwa-device-settings {
+  max-width: 760px;
+}
+
+/* Maintain consistent icon proportions on small screens. */
+
+@media (max-width: 375px) {
+  .pwa-app-icon {
+    flex-basis: 48px;
+  }
+}
+
+/* Exclude device-specific controls from printed pages. */
+
+@media print {
+  .pwa-install-panel,
+  .pwa-device-settings {
+    display: none !important;
+  }
+}
+
