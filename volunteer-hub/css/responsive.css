@@ -1268,3 +1268,97 @@
     width: 100%;
   }
 }
+
+/* =========================================================
+   PWA — RESPONSIVE INSTALLATION AND DEVICE SETTINGS
+   ========================================================= */
+
+@media (max-width: 860px) {
+  .auth-shell:has(> .pwa-install-panel:not(.is-hidden)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-auto-rows: auto;
+    gap: 1.5rem;
+  }
+
+  .auth-shell > .auth-brand,
+  .auth-shell > .pwa-install-panel,
+  .auth-shell > .auth-card {
+    grid-column: 1;
+    grid-row: auto;
+    align-self: auto;
+  }
+
+  .pwa-install-panel,
+  .pwa-device-settings {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .pwa-install-panel {
+    padding: 1rem;
+    border-radius: 20px;
+  }
+
+  .pwa-install-content,
+  .pwa-device-row {
+    gap: 0.75rem;
+  }
+
+  .pwa-install-copy,
+  .pwa-device-copy {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .pwa-install-copy h2 {
+    font-size: 1.15rem;
+  }
+
+  .pwa-install-panel .button,
+  .pwa-device-settings .button {
+    width: 100%;
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 375px) {
+  .pwa-install-panel {
+    padding: 0.85rem;
+  }
+
+  .pwa-app-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .pwa-install-content,
+  .pwa-device-row {
+    gap: 0.65rem;
+  }
+}
+
+/* =========================================================
+   PWA — INSTALLED APP SAFE AREAS
+   ========================================================= */
+
+@media (display-mode: standalone) {
+  .auth-shell {
+    min-height: 100dvh;
+    padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-shell {
+    min-height: 100dvh;
+  }
+}
+
+@media (display-mode: standalone) and (max-width: 860px) {
+  .sidebar {
+    padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+}
