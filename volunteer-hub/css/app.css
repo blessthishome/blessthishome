@@ -2130,3 +2130,110 @@ select {
       0 10px 27px rgba(185, 154, 90, 0.3);
   }
 }
+
+/* =======================================================
+   PWA INSTALLATION AND NOTIFICATION SETTINGS
+   ======================================================= */
+
+.pwa-install-panel,
+.pwa-device-settings {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.pwa-install-panel {
+  padding: 20px;
+  border: 1px solid rgba(120, 91, 55, 0.18);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.pwa-install-content,
+.pwa-device-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pwa-app-icon {
+  display: block;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  object-fit: contain;
+  border-radius: 13px;
+}
+
+.pwa-install-copy,
+.pwa-device-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.pwa-install-copy h2,
+.pwa-device-copy h3,
+.pwa-notification-settings h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.pwa-install-copy p,
+.pwa-device-copy p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.pwa-install-panel .button,
+.pwa-device-settings .button {
+  width: 100%;
+  margin-top: 14px;
+  min-height: 44px;
+}
+
+.pwa-install-footnote {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.pwa-install-instructions {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(120, 91, 55, 0.18);
+  border-radius: 10px;
+  background: rgba(120, 91, 55, 0.06);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.pwa-device-settings {
+  margin-top: 20px;
+}
+
+.pwa-device-row {
+  margin-top: 16px;
+}
+
+.pwa-notification-settings {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(120, 91, 55, 0.18);
+}
+
+.pwa-notification-settings .form-feedback {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.pwa-install-panel.is-hidden,
+.pwa-device-settings.is-hidden,
+.pwa-install-instructions.is-hidden,
+.pwa-notification-settings.is-hidden,
+.pwa-device-settings .button.is-hidden {
+  display: none !important;
+}
