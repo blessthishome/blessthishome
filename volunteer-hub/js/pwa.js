@@ -615,9 +615,11 @@
      AUTHENTICATED PUSH NOTIFICATION MANAGEMENT
      ===================================================== */
 
-  let notificationBusy = false;
+    let notificationBusy = false;
   let notificationRegistered = false;
   let notificationOwner = null;
+  let notificationStatusChecking = false;
+  let notificationStatusGeneration = 0;
 
   function getNotificationConfig() {
     return window.BTH_CONFIG?.pushNotifications;
@@ -748,6 +750,100 @@
     return response.data;
   }
 
+   
+  /* =====================================================
+     RESTORE VERIFIED DEVICE NOTIFICATION STATUS
+     ===================================================== */
+
+  async function refreshNotificationStatus() {
+
+    if (notificationBusy || notificationStatusChecking) {
+      return;
+    }
+
+    const account = getActiveNotificationAccount();
+    const config = getNotificationConfig();
+
+    if (
+      !account ||
+      !config?.enabled ||
+      window.location.origin !== config.productionOrigin ||
+      !supportsPush() ||
+      (isIOS() && !isInstalled()) ||
+      !pwaState.registration?.active
+    ) {
+      renderNotificationInterface();
+      return;
+    }
+
+    const profileId = account.profile.id;
+    const generation = ++notificationStatusGeneration;
+
+    notificationStatusChecking = true;
+
+    renderNotificationInterface();
+
+    try {
+
+      const subscription = await getPushSubscription();
+
+      let registered = false;
+
+      if (
+        subscription &&
+        getNotificationPermission() === "granted"
+      ) {
+
+        const result = await callNotificationBackend({
+          action: "status",
+          endpoint: subscription.endpoint
+        });
+
+        registered = result.registered === true;
+      }
+
+      if (
+        generation !== notificationStatusGeneration ||
+        getActiveNotificationAccount()?.profile.id !== profileId
+      ) {
+        return;
+      }
+
+      notificationRegistered = registered;
+      notificationOwner = registered ? profileId : null;
+
+    } catch (error) {
+
+      if (
+        generation === notificationStatusGeneration &&
+        getActiveNotificationAccount()?.profile.id === profileId
+      ) {
+
+        notificationRegistered = false;
+        notificationOwner = null;
+
+        setNotificationFeedback(
+          "Unable to verify notification status. Please try again shortly.",
+          "error"
+        );
+      }
+
+      console.error(
+        "[BTH PWA] Notification status verification failed:",
+        error
+      );
+
+    } finally {
+
+      notificationStatusChecking = false;
+
+      renderNotificationInterface();
+    }
+  }
+
+
+
+
   function renderNotificationInterface() {
 
     const config =
@@ -794,7 +890,8 @@
 
     setPwaVisibility(settings, eligible);
 
-    if (!eligible) {
+        if (!eligible) {
+      notificationStatusGeneration++;
       notificationRegistered = false;
       notificationOwner = null;
       return;
@@ -835,6 +932,14 @@
       return;
     }
 
+         if (notificationStatusChecking) {
+
+      status.textContent =
+        "Verifying notification status...";
+
+      return;
+    }
+     
     const permission =
       getNotificationPermission();
 
@@ -1137,15 +1242,21 @@
       );
     }
 
+  
     const appShell =
       document.getElementById("appShell");
 
     if (appShell) {
 
       const observer =
-        new MutationObserver(
-          renderNotificationInterface
-        );
+        new MutationObserver(() => {
+
+          renderNotificationInterface();
+
+          if (!appShell.classList.contains("is-hidden")) {
+            refreshNotificationStatus();
+          }
+        });
 
       observer.observe(appShell, {
         attributes: true,
@@ -1155,11 +1266,33 @@
 
     navigator.serviceWorker?.addEventListener(
       "controllerchange",
-      renderNotificationInterface
+      refreshNotificationStatus
+    );
+
+    window.addEventListener(
+      "pageshow",
+      refreshNotificationStatus
+    );
+
+    document.addEventListener(
+      "visibilitychange",
+      () => {
+
+        if (document.visibilityState === "visible") {
+          refreshNotificationStatus();
+        }
+      }
+    );
+
+    window.addEventListener(
+      "bth:pwa-status",
+      refreshNotificationStatus
     );
 
     renderNotificationInterface();
-  }
+
+    refreshNotificationStatus();
+
 
 
    
