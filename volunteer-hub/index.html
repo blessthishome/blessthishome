@@ -125,6 +125,61 @@
       </div>
     </section>
 
+    <!-- =====================================================
+     VOLUNTEER HUB INSTALLATION
+     ===================================================== -->
+
+<section
+  id="pwaAuthInstallPanel"
+  class="pwa-install-panel is-hidden"
+  aria-labelledby="pwaAuthInstallHeading"
+>
+  <div class="pwa-install-content">
+
+    <img
+      class="pwa-app-icon"
+      src="./assets/branding/icon-192.png"
+      alt=""
+      width="56"
+      height="56"
+    >
+
+    <div class="pwa-install-copy">
+
+      <h2 id="pwaAuthInstallHeading">
+        Install Volunteer Hub
+      </h2>
+
+      <p>
+        Access your schedule, shifts and messages
+        directly from your Home Screen.
+      </p>
+
+    </div>
+
+  </div>
+
+  <button
+    id="pwaAuthInstallButton"
+    class="button button-primary button-full"
+    type="button"
+  >
+    Install App
+  </button>
+
+  <p
+    id="pwaAuthInstallInstructions"
+    class="pwa-install-instructions is-hidden"
+    role="status"
+    aria-live="polite"
+  ></p>
+
+  <p class="pwa-install-footnote">
+    No App Store download required.
+  </p>
+
+</section>
+    
     <section
       class="auth-card"
       aria-labelledby="authHeading"
@@ -1756,7 +1811,123 @@
             role="status"
             aria-live="polite"
           ></p>
+          
         </form>
+
+        <!-- =====================================================
+     APPLICATION AND DEVICE SETTINGS
+     ===================================================== -->
+
+<article
+  id="pwaDeviceSettings"
+  class="panel pwa-device-settings is-hidden"
+  aria-labelledby="pwaDeviceSettingsHeading"
+>
+
+  <header class="panel-heading">
+    <div>
+
+      <p class="eyebrow">
+        This device
+      </p>
+
+      <h2 id="pwaDeviceSettingsHeading">
+        App &amp; Notifications
+      </h2>
+
+      <p class="muted">
+        Manage Volunteer Hub on this device.
+      </p>
+
+    </div>
+  </header>
+
+  <div class="pwa-device-row">
+
+    <img
+      class="pwa-app-icon"
+      src="./assets/branding/icon-192.png"
+      alt=""
+      width="56"
+      height="56"
+    >
+
+    <div class="pwa-device-copy">
+
+      <h3>Volunteer Hub App</h3>
+
+      <p
+        id="pwaInstallationStatus"
+        class="muted"
+        aria-live="polite"
+      >
+        Checking installation status...
+      </p>
+
+    </div>
+
+  </div>
+
+  <button
+    id="pwaProfileInstallButton"
+    class="button button-primary button-full is-hidden"
+    type="button"
+  >
+    Install App
+  </button>
+
+  <p
+    id="pwaProfileInstallInstructions"
+    class="pwa-install-instructions is-hidden"
+    role="status"
+    aria-live="polite"
+  ></p>
+
+  <!-- Notification controls will be activated
+       after secure backend integration. -->
+
+  <div
+    id="pwaNotificationSettings"
+    class="pwa-notification-settings is-hidden"
+  >
+
+    <h3>Push notifications</h3>
+
+    <p
+      id="pwaNotificationStatus"
+      class="muted"
+      aria-live="polite"
+    >
+      Checking notification status...
+    </p>
+
+    <button
+      id="pwaEnableNotificationsButton"
+      class="button button-primary button-full is-hidden"
+      type="button"
+    >
+      Enable Notifications
+    </button>
+
+    <button
+      id="pwaDisableNotificationsButton"
+      class="button button-secondary button-full is-hidden"
+      type="button"
+    >
+      Disable Notifications
+    </button>
+
+    <p
+      id="pwaNotificationFeedback"
+      class="form-feedback"
+      role="status"
+      aria-live="polite"
+    ></p>
+
+  </div>
+
+</article>
+        
       </section>
 
       <!-- =================================================
