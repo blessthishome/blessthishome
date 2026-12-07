@@ -776,19 +776,55 @@ state.role =
 return true;
   }
 
-  async function signOut() {
+  let signOutInProgress = false;
+
+async function signOut() {
+
+  if (signOutInProgress) {
+    return;
+  }
+
+  signOutInProgress = true;
+
+  const signOutButton =
+    byId("signOutButton");
+
+  if (signOutButton) {
+    signOutButton.disabled = true;
+  }
+
+  let notificationCleanup = null;
+  let notificationPrepared = false;
+
+  try {
+
     if (state.demoMode) {
+
       clearDemoSession();
-        } else if (state.supabase) {
+
+    } else if (state.supabase) {
 
       if (
         window.BTH_CONFIG?.pushNotifications?.enabled &&
         window.location.origin ===
           window.BTH_CONFIG.pushNotifications.productionOrigin &&
         window.BTHPWA?.supportsPush() &&
-        window.BTHPWA?.getStatus().serviceWorkerRegistered
+        typeof window.BTHPWA.prepareForSignOut === "function"
       ) {
-        await window.BTHPWA.removeDeviceRegistration();
+
+        notificationCleanup =
+          await window.BTHPWA.prepareForSignOut();
+
+        if (notificationCleanup?.ready === false) {
+
+          window.alert(
+            "A notification operation is still in progress. Please wait a moment and sign out again."
+          );
+
+          return;
+        }
+
+        notificationPrepared = true;
       }
 
       const { error } =
@@ -816,16 +852,57 @@ return true;
     byId("signInForm")?.reset();
     byId("createAccountForm")?.reset();
 
-    clearFeedback(byId("signInFeedback"));
+    clearFeedback(
+      byId("signInFeedback")
+    );
+
     clearFeedback(
       byId("createAccountFeedback")
     );
+
+    if (
+      notificationCleanup?.localRemoved === false
+    ) {
+
+      setFeedback(
+        byId("signInFeedback"),
+        "Signed out, but notification removal could not be confirmed. Disable Volunteer Hub notifications in your device settings before sharing this device.",
+        "error"
+      );
+    }
 
     window.scrollTo({
       top: 0,
       behavior: "auto"
     });
+
+  } catch (error) {
+
+    console.error(
+      "Sign-out failed:",
+      error
+    );
+
+    window.alert(
+      "Unable to complete sign-out. Please try again."
+    );
+
+    throw error;
+
+  } finally {
+
+    if (notificationPrepared) {
+
+      window.BTHPWA?.finishSignOut();
+    }
+
+    signOutInProgress = false;
+
+    if (signOutButton) {
+      signOutButton.disabled = false;
+    }
   }
+}
 
   /* =======================================================
      AUTHENTICATION INTERFACE
