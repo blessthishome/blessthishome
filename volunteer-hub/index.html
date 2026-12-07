@@ -86,6 +86,12 @@
   src="./js/pwa.js"
 ></script>
   
+<style>
+#notification-personal-fields > label, #notification-organization-fields > label {display:flex!important;flex-direction:row-reverse!important;justify-content:space-between!important;align-items:center!important;gap:12px!important;padding:8px 0!important;min-height:36px;}
+#notification-personal-fields > label > span, #notification-organization-fields > label > span {flex:1;text-align:left;font-size:.9rem;line-height:1.35;}
+#notification-personal-fields input[type=checkbox], #notification-organization-fields input[type=checkbox] {appearance:auto!important;accent-color:#707957;width:19px!important;height:19px!important;min-width:19px!important;min-height:19px!important;flex:0 0 19px!important;margin:0!important;padding:0!important;}
+#notification-personal-fields input:disabled, #notification-organization-fields input:disabled {opacity:.55;}
+</style>
 </head>
 
 <body>
