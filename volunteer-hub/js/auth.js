@@ -779,7 +779,18 @@ return true;
   async function signOut() {
     if (state.demoMode) {
       clearDemoSession();
-    } else if (state.supabase) {
+        } else if (state.supabase) {
+
+      if (
+        window.BTH_CONFIG?.pushNotifications?.enabled &&
+        window.location.origin ===
+          window.BTH_CONFIG.pushNotifications.productionOrigin &&
+        window.BTHPWA?.supportsPush() &&
+        window.BTHPWA?.getStatus().serviceWorkerRegistered
+      ) {
+        await window.BTHPWA.removeDeviceRegistration();
+      }
+
       const { error } =
         await state.supabase.auth.signOut();
 
