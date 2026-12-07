@@ -1955,7 +1955,7 @@ wireShiftCardButtons(list);
             </strong>
 
             ${escapeHtml(
-              approvedNames.join(", ") ||
+              [...approvedNames, ...(Number(shift.external_volunteer_count || 0) ? [`${Number(shift.external_volunteer_count)} external volunteer(s)`] : [])].join(", ") ||
               "No volunteers yet"
             )}
           </span>
@@ -2838,7 +2838,7 @@ function wireShiftCardButtons(
     Working this shift:
   </strong>
   ${escapeHtml(
-    approvedNames.join(", ") ||
+    [...approvedNames, ...(Number(shift.external_volunteer_count || 0) ? [`${Number(shift.external_volunteer_count)} external volunteer(s)`] : [])].join(", ") ||
     "No volunteers yet"
   )}
 </span>
@@ -5228,7 +5228,7 @@ function renderManageShifts() {
                         shift.approved_count ||
                         0
                       )}
-                      approved ·
+                      confirmed ·
                       ${Number(
                         shift.pending_count ||
                         0
@@ -5927,11 +5927,11 @@ if (volunteerSection) {
     );
 
     const isFull =
-      approved.length >= maximum;
+      Number(shift.approved_count || 0) >= maximum;
 
     if (countElement) {
       countElement.textContent =
-        `${approved.length} of ${maximum} positions filled`;
+        `${Number(shift.approved_count || 0)} of ${maximum} positions filled (${Number(shift.external_volunteer_count || 0)} external)`;
     }
 
     if (assignedContainer) {
@@ -5961,7 +5961,7 @@ if (volunteerSection) {
               `;
             }).join("")
           : `<p class="muted">
-               No volunteers assigned yet.
+               No registered volunteers assigned yet.
              </p>`;
     }
 
@@ -6142,6 +6142,8 @@ function openEditShiftDialog(
     String(
       shift.maximum_people || 1
     );
+
+  byId("createShiftExternalCount").value = String(shift.external_volunteer_count || 0);
 
   const knownLocations = [
     "Bless This Home Thrift Store",
@@ -6409,6 +6411,8 @@ renderEditShiftVolunteers();
           "createShiftMaximum"
         ).value
       ),
+
+    external_volunteer_count: Number(byId("createShiftExternalCount").value),
 
     location,
 
