@@ -699,21 +699,21 @@ function isAdministrator() {
     try {
       const values = await dataApi.notificationSettings(kind);
       if (!current()) return;
-      const definitions = org ? [["shift_reminders_enabled","Automatic shift reminders"],["new_shift_opportunities_enabled","New shift opportunities"],["staffing_alerts_enabled","Staffing alerts"],["volunteer_recruitment_enabled","Volunteer recruitment"],["admin_staffing_alerts_enabled","Administrative staffing alerts"],["quiet_hours_enabled","Quiet hours"]] : notificationFields.filter(([key]) => !key.startsWith("admin_") || isAdministrator());
+      const definitions = org ? [["shift_reminders_enabled","Automatic shift reminders"],["staffing_alerts_enabled","Staffing alerts"],["volunteer_recruitment_enabled","Volunteer recruitment"],["admin_staffing_alerts_enabled","Administrative staffing alerts"],["quiet_hours_enabled","Quiet hours"]] : notificationFields.filter(([key]) => !key.startsWith("admin_") || isAdministrator());
       const inputs = [];
       for (const [key,label] of definitions) {
         const row = document.createElement("label");
         row.style.cssText = "display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(112,121,87,.2)";
         const input = document.createElement("input"); input.type = "checkbox";
         input.checked = org ? values[key] === true : values[key] !== false;
-        input.disabled = org ? key !== "shift_reminders_enabled" : ["volunteer_opportunities","admin_staffing_alerts"].includes(key);
-        const text = document.createElement("span"); text.textContent = label + (input.disabled ? " (not active yet)" : "");
+        input.disabled = false;
+        const text = document.createElement("span"); text.textContent = label;
         row.append(input,text); fields.append(row);
         if (!input.disabled) inputs.push([key,input]);
       }
       if (org) {
         const note = document.createElement("p"); note.className = "muted";
-        note.textContent = `Planned quiet hours (ET): ${String(values.quiet_hours_start).slice(0,5)}–${String(values.quiet_hours_end).slice(0,5)}. Daily limits: ${values.daily_recruitment_limit} recruitment / ${values.daily_admin_staffing_limit} administrative. Not enforced yet.`;
+        note.textContent = `Staffing quiet hours (ET): ${String(values.quiet_hours_start).slice(0,5)}–${String(values.quiet_hours_end).slice(0,5)}. Daily maximum: one recruitment and one administrative staffing summary per recipient. Shift reminders are not subject to quiet hours.`;
         fields.append(note);
       }
       feedback.textContent = ""; save.disabled = false;
