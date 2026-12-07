@@ -3385,7 +3385,33 @@ return (shiftResult.data || []).map(
      PUBLIC DATA API
      ======================================================= */
 
+
+  const notificationKeys = ["shift_assignments", "shift_request_updates", "schedule_changes", "shift_reminders", "reminder_24h", "reminder_1h", "volunteer_opportunities", "announcements", "hours_updates", "admin_account_requests", "admin_shift_requests", "admin_shift_withdrawals", "admin_hours_submissions", "admin_staffing_alerts"];
+  async function notificationSettings(kind, changes) {
+    const profile = currentProfile();
+    if (state.demoMode || profile.account_status !== "active") throw new Error("Active account required.");
+    const org = kind === "organization";
+    if (org) requireAdministrativeAccess();
+    const table = org ? "volunteer_hub_notification_settings" : "volunteer_hub_notification_preferences";
+    const key = org ? "id" : "profile_id";
+    const id = org ? 1 : profile.id;
+    let query;
+    if (changes === undefined) {
+      query = state.supabase.from(table).select("*").eq(key,id).maybeSingle();
+    } else {
+      const allowed = org ? ["shift_reminders_enabled"] : notificationKeys;
+      const payload = {updated_at: nowIso()};
+      for (const k of allowed) if (typeof changes[k] === "boolean") payload[k] = changes[k];
+      query = org ? state.supabase.from(table).update(payload).eq(key,id).select("*").single() : state.supabase.from(table).upsert({...payload,profile_id:id},{onConflict:"profile_id"}).select("*").single();
+    }
+    const {data,error} = await query;
+    if (error) throw error;
+    if (org && !data) throw new Error("Organization settings unavailable.");
+    return data || {};
+  }
+
   window.BTHData = Object.freeze({
+    notificationSettings,
     initializeData,
 
     listProfiles,
