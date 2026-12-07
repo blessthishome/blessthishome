@@ -91,6 +91,10 @@
 #notification-personal-fields > label > span, #notification-organization-fields > label > span {flex:1;text-align:left;font-size:.9rem;line-height:1.35;}
 #notification-personal-fields input[type=checkbox], #notification-organization-fields input[type=checkbox] {appearance:auto!important;accent-color:#707957;width:19px!important;height:19px!important;min-width:19px!important;min-height:19px!important;flex:0 0 19px!important;margin:0!important;padding:0!important;}
 #notification-personal-fields input:disabled, #notification-organization-fields input:disabled {opacity:.55;}
+
+.notification-summary {cursor:pointer;font-size:1.2rem;font-weight:700;line-height:1.4;}
+#notification-personal, #notification-organization {margin-top:16px;}
+.notification-summary + p {margin-top:12px;}
 </style>
 </head>
 
@@ -1933,12 +1937,13 @@
   </div>
 
 </article>
-<article class="panel management-panel" id="notification-personal">
- <header class="panel-heading"><div><h2>Notification preferences</h2><p class="muted">Choose which notifications you receive. Device notifications must also be enabled.</p></div></header>
+<details class="panel management-panel" id="notification-personal">
+ <summary class="notification-summary">Notification preferences</summary>
+ <p class="muted">Choose which notifications you receive. Device notifications must also be enabled.</p>
  <div id="notification-personal-fields"></div>
  <button type="button" class="button button-primary" id="notification-personal-save" disabled>Save settings</button>
  <p class="form-feedback" role="status" aria-live="polite" id="notification-personal-feedback"></p>
- </article>
+ </details>
       </section>
 
       <!-- =================================================
@@ -1974,12 +1979,7 @@
   </header>
 
   <div class="management-grid">
-<article class="panel management-panel" id="notification-organization">
- <header class="panel-heading"><div><h2>Notification management</h2><p class="muted">Manage reminders for the entire organization. Recruitment and quiet hours are not active yet.</p></div></header>
- <div id="notification-organization-fields"></div>
- <button type="button" class="button button-primary" id="notification-organization-save" disabled>Save settings</button>
- <p class="form-feedback" role="status" aria-live="polite" id="notification-organization-feedback"></p>
- </article>
+
 
     <!-- ===============================================
      PENDING ACCOUNT APPROVALS
@@ -2214,6 +2214,13 @@
 </article>
     
   </div>
+<details class="panel management-panel" id="notification-organization">
+ <summary class="notification-summary">Notification management</summary>
+ <p class="muted">Manage organization-wide reminders, staffing alerts and recruitment.</p>
+ <div id="notification-organization-fields"></div>
+ <button type="button" class="button button-primary" id="notification-organization-save" disabled>Save settings</button>
+ <p class="form-feedback" role="status" aria-live="polite" id="notification-organization-feedback"></p>
+ </details>
 </section>
 
       <!-- =================================================
