@@ -681,6 +681,60 @@ function isAdministrator() {
     }
   }
 
+
+  const notificationFields = [["shift_assignments", "Shift assignments"], ["shift_request_updates", "Shift request updates"], ["schedule_changes", "Schedule changes"], ["shift_reminders", "Shift reminders"], ["reminder_24h", "24-hour reminders"], ["reminder_1h", "1-hour reminders"], ["volunteer_opportunities", "Volunteer opportunities"], ["announcements", "Announcements"], ["hours_updates", "Hours updates"], ["admin_account_requests", "New account requests"], ["admin_shift_requests", "New shift requests"], ["admin_shift_withdrawals", "Shift withdrawals"], ["admin_hours_submissions", "Hours submissions"], ["admin_staffing_alerts", "Administrative staffing alerts"]];
+  let notificationLoad = 0;
+  async function loadNotificationPanel(kind) {
+    const generation = ++notificationLoad;
+    const profileId = state.profile?.id;
+    const org = kind === "organization";
+    const root = document.getElementById(`notification-${kind}`);
+    const fields = document.getElementById(`notification-${kind}-fields`);
+    const save = document.getElementById(`notification-${kind}-save`);
+    const feedback = document.getElementById(`notification-${kind}-feedback`);
+    if (!root || !fields || !save || !feedback) return;
+    const current = () => generation === notificationLoad && state.profile?.id === profileId && appState.activeView === (org ? "manage" : "profile");
+    save.disabled = true; save.onclick = null; fields.replaceChildren();
+    feedback.textContent = "Loading settings…";
+    try {
+      const values = await dataApi.notificationSettings(kind);
+      if (!current()) return;
+      const definitions = org ? [["shift_reminders_enabled","Automatic shift reminders"],["new_shift_opportunities_enabled","New shift opportunities"],["staffing_alerts_enabled","Staffing alerts"],["volunteer_recruitment_enabled","Volunteer recruitment"],["admin_staffing_alerts_enabled","Administrative staffing alerts"],["quiet_hours_enabled","Quiet hours"]] : notificationFields.filter(([key]) => !key.startsWith("admin_") || isAdministrator());
+      const inputs = [];
+      for (const [key,label] of definitions) {
+        const row = document.createElement("label");
+        row.style.cssText = "display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(112,121,87,.2)";
+        const input = document.createElement("input"); input.type = "checkbox";
+        input.checked = org ? values[key] === true : values[key] !== false;
+        input.disabled = org ? key !== "shift_reminders_enabled" : ["volunteer_opportunities","admin_staffing_alerts"].includes(key);
+        const text = document.createElement("span"); text.textContent = label + (input.disabled ? " (not active yet)" : "");
+        row.append(input,text); fields.append(row);
+        if (!input.disabled) inputs.push([key,input]);
+      }
+      if (org) {
+        const note = document.createElement("p"); note.className = "muted";
+        note.textContent = `Planned quiet hours (ET): ${String(values.quiet_hours_start).slice(0,5)}–${String(values.quiet_hours_end).slice(0,5)}. Daily limits: ${values.daily_recruitment_limit} recruitment / ${values.daily_admin_staffing_limit} administrative. Not enforced yet.`;
+        fields.append(note);
+      }
+      feedback.textContent = ""; save.disabled = false;
+      save.onclick = async () => {
+        if (!current()) return;
+        save.disabled = true; inputs.forEach(([,input]) => input.disabled = true);
+        feedback.textContent = "Saving…";
+        try {
+          await dataApi.notificationSettings(kind,Object.fromEntries(inputs.map(([key,input])=>[key,input.checked])));
+          if (current()) feedback.textContent = "Settings saved.";
+        } catch(error) {
+          if (current()) feedback.textContent = "Unable to save settings. Please try again.";
+        } finally {
+          if (current()) {save.disabled = false; inputs.forEach(([,input])=>input.disabled=false);}
+        }
+      };
+    } catch(error) {
+      if (current()) feedback.textContent = "Unable to load settings. Reopen this page to retry.";
+    }
+  }
+
   function switchView(
     viewName,
     options = {}
@@ -731,6 +785,9 @@ function isAdministrator() {
       });
 
     appState.activeView = viewName;
+    ++notificationLoad;
+    if (viewName === "profile") void loadNotificationPanel("personal");
+    if (viewName === "manage") void loadNotificationPanel("organization");
 
     closeMobileMenu();
 
