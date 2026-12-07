@@ -936,8 +936,13 @@ async function listPendingAccounts() {
           request.status === "pending"
       );
 
+    const externalCount = Number(shift.external_volunteer_count || 0);
+    const confirmedCount = approvedRequests.length + externalCount;
+
     return {
       ...shift,
+      external_volunteer_count: externalCount,
+      registered_approved_count: approvedRequests.length,
       duties:
         ensureArray(shift.duties),
       requests: shiftRequests,
@@ -946,7 +951,7 @@ async function listPendingAccounts() {
       pending_requests:
         pendingRequests,
       approved_count:
-        approvedRequests.length,
+        confirmedCount,
       pending_count:
         pendingRequests.length,
       remaining_preferred:
@@ -955,7 +960,7 @@ async function listPendingAccounts() {
           Number(
             shift.preferred_people || 0
           ) -
-            approvedRequests.length
+            confirmedCount
         ),
       remaining_maximum:
         Math.max(
@@ -963,7 +968,7 @@ async function listPendingAccounts() {
           Number(
             shift.maximum_people || 0
           ) -
-            approvedRequests.length
+            confirmedCount
         )
     };
   }
@@ -1264,6 +1269,11 @@ return (shiftResult.data || []).map(
       payload.maximum_people
     );
 
+    const external = Number(payload.external_volunteer_count ?? 0);
+    if (!Number.isInteger(external) || external < 0 || external > maximum) {
+      throw new Error("External staffing must be a whole number between zero and maximum capacity.");
+    }
+
     if (
       !Number.isFinite(minimum) ||
       !Number.isFinite(preferred) ||
@@ -1315,7 +1325,8 @@ return (shiftResult.data || []).map(
           .filter(Boolean),
       minimum_people: minimum,
       preferred_people: preferred,
-      maximum_people: maximum
+      maximum_people: maximum,
+      external_volunteer_count: external
     };
   }
 
@@ -1911,7 +1922,7 @@ return (shiftResult.data || []).map(
               ).length;
 
             if (
-              approvedCount >=
+              approvedCount + Number(shift.external_volunteer_count || 0) >=
               Number(
                 shift.maximum_people
               )
@@ -2036,7 +2047,7 @@ return (shiftResult.data || []).map(
             ).length;
 
           if (
-            approvedCount >=
+            approvedCount + Number(shift.external_volunteer_count || 0) >=
             Number(shift.maximum_people)
           ) {
             throw new Error(
