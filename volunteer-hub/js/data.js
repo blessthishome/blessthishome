@@ -3399,7 +3399,7 @@ return (shiftResult.data || []).map(
     if (changes === undefined) {
       query = state.supabase.from(table).select("*").eq(key,id).maybeSingle();
     } else {
-      const allowed = org ? ["shift_reminders_enabled"] : notificationKeys;
+      const allowed = org ? ["shift_reminders_enabled", "staffing_alerts_enabled", "volunteer_recruitment_enabled", "admin_staffing_alerts_enabled", "quiet_hours_enabled"] : notificationKeys;
       const payload = {updated_at: nowIso()};
       for (const k of allowed) if (typeof changes[k] === "boolean") payload[k] = changes[k];
       query = org ? state.supabase.from(table).update(payload).eq(key,id).select("*").single() : state.supabase.from(table).upsert({...payload,profile_id:id},{onConflict:"profile_id"}).select("*").single();
