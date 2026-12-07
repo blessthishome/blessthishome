@@ -348,7 +348,20 @@
     }
 
     const registration =
-      await getActiveRegistration();
+      pwaState.registration ||
+      await navigator.serviceWorker.getRegistration(
+        appBase.href
+      );
+
+    if (!registration) {
+      return null;
+    }
+
+    if (registration.scope !== appBase.href) {
+      throw new Error(
+        "Unexpected service worker scope."
+      );
+    }
 
     return registration.pushManager.getSubscription();
   }
@@ -616,6 +629,7 @@
      ===================================================== */
 
     let notificationBusy = false;
+  let notificationSigningOut = false;
   let notificationRegistered = false;
   let notificationOwner = null;
   let notificationStatusChecking = false;
@@ -689,8 +703,11 @@
       );
     }
 
+    const profileId = account.profile.id;
+    const client = account.supabase;
+
     const { data, error } =
-      await account.supabase.auth.getSession();
+      await client.auth.getSession();
 
     if (error || !data.session?.access_token) {
       throw new Error(
@@ -699,7 +716,8 @@
     }
 
     if (
-      data.session.user.id !== account.profile.id
+      data.session.user.id !== profileId ||
+      getActiveNotificationAccount()?.profile.id !== profileId
     ) {
       throw new Error(
         "Your account session could not be verified."
@@ -707,7 +725,7 @@
     }
 
     const response =
-      await account.supabase.functions.invoke(
+      await client.functions.invoke(
         config.functionName,
         {
           headers: {
@@ -750,14 +768,18 @@
     return response.data;
   }
 
-   
+
   /* =====================================================
      RESTORE VERIFIED DEVICE NOTIFICATION STATUS
      ===================================================== */
 
   async function refreshNotificationStatus() {
 
-    if (notificationBusy || notificationStatusChecking) {
+    if (
+      notificationBusy ||
+      notificationSigningOut ||
+      notificationStatusChecking
+    ) {
       return;
     }
 
@@ -939,7 +961,7 @@
 
       return;
     }
-     
+
     const permission =
       getNotificationPermission();
 
@@ -986,7 +1008,9 @@
     ].forEach((button) => {
 
       if (button) {
-        button.disabled = notificationBusy;
+        button.disabled =
+          notificationBusy ||
+          notificationSigningOut;
       }
 
     });
@@ -994,7 +1018,10 @@
 
   async function enableDeviceNotifications() {
 
-    if (notificationBusy) {
+    if (
+      notificationBusy ||
+      notificationSigningOut
+    ) {
       return;
     }
 
@@ -1077,30 +1104,139 @@
     const subscription =
       await getPushSubscription();
 
+    let backendError = null;
+    let localError = null;
+
     if (subscription) {
 
-      await callNotificationBackend({
-        action: "unsubscribe",
-        endpoint: subscription.endpoint
-      });
+      try {
 
-      const removed =
-        await subscription.unsubscribe();
+        await callNotificationBackend({
+          action: "unsubscribe",
+          endpoint: subscription.endpoint
+        });
 
-      if (!removed) {
-        throw new Error(
-          "The device subscription could not be removed. Please try again."
+      } catch (error) {
+
+        backendError = error;
+
+        console.warn(
+          "[BTH PWA] Server deregistration failed."
+        );
+      }
+
+      try {
+
+        const removed =
+          await subscription.unsubscribe();
+
+        if (!removed) {
+
+          const remaining =
+            await getPushSubscription();
+
+          if (remaining) {
+            throw new Error(
+              "Local subscription removal failed."
+            );
+          }
+        }
+
+      } catch (error) {
+
+        localError = error;
+
+        console.warn(
+          "[BTH PWA] Local deregistration failed."
         );
       }
     }
 
+    notificationStatusGeneration++;
     notificationRegistered = false;
     notificationOwner = null;
+
+    if (localError) {
+      throw new Error(
+        "Unable to confirm local notification removal."
+      );
+    }
+
+    if (backendError) {
+      console.warn(
+        "[BTH PWA] Local notifications removed; server cleanup remains pending."
+      );
+    }
+
+    return {
+      localRemoved: true,
+      backendRemoved: !backendError
+    };
+  }
+
+
+  async function prepareForSignOut() {
+
+    if (
+      notificationSigningOut ||
+      notificationBusy
+    ) {
+      return {
+        ready: false,
+        reason: "busy"
+      };
+    }
+
+    notificationSigningOut = true;
+    notificationStatusGeneration++;
+
+    renderNotificationInterface();
+
+    try {
+
+      const result =
+        await removeDeviceRegistration();
+
+      return {
+        ready: true,
+        ...result
+      };
+
+    } catch (error) {
+
+      console.warn(
+        "[BTH PWA] Sign-out notification cleanup could not be confirmed."
+      );
+
+      return {
+        ready: true,
+        localRemoved: false,
+        backendRemoved: false
+      };
+    }
+  }
+
+
+  function finishSignOut() {
+
+    notificationSigningOut = false;
+    notificationStatusGeneration++;
+    notificationRegistered = false;
+    notificationOwner = null;
+
+    setNotificationFeedback("");
+
+    renderNotificationInterface();
+
+    refreshNotificationStatus();
   }
 
   async function disableDeviceNotifications() {
 
-    if (notificationBusy) {
+    if (
+      notificationBusy ||
+      notificationSigningOut
+    ) {
       return;
     }
 
@@ -1144,6 +1280,7 @@
 
     if (
       notificationBusy ||
+      notificationSigningOut ||
       !notificationRegistered ||
       account?.profile.role !== "admin"
     ) {
@@ -1242,7 +1379,7 @@
       );
     }
 
-  
+
     const appShell =
       document.getElementById("appShell");
 
@@ -1295,7 +1432,7 @@
 
 }
 
-   
+
   /* =====================================================
      HANDLE INSTALLATION BUTTON
      ===================================================== */
@@ -1485,7 +1622,7 @@
      PUBLIC PWA INTERFACE
      ===================================================== */
 
-  
+
   window.BTHPWA = Object.freeze({
 
     initialize,
@@ -1513,6 +1650,10 @@
     disableDeviceNotifications,
 
     removeDeviceRegistration,
+
+    prepareForSignOut,
+
+    finishSignOut,
 
     renderNotificationInterface,
 
