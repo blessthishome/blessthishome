@@ -1191,6 +1191,26 @@ select {
   opacity: 0.32;
 }
 
+/* Past calendar day indicator */
+.calendar-cell.is-past:not(.is-empty) {
+  position: relative;
+}
+
+.calendar-cell.is-past:not(.is-empty)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(47, 48, 43, 0.055) 0px,
+    rgba(47, 48, 43, 0.055) 2px,
+    transparent 2px,
+    transparent 9px
+  );
+  pointer-events: none;
+}
+
 .calendar-cell.is-today .calendar-date {
   display: inline-grid;
   place-items: center;
