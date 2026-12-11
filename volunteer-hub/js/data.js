@@ -429,17 +429,17 @@ function requireFullAdministratorAccess() {
     store.directory_profiles = profiles;
 
     store.shifts = [
-      {
-        id: shiftOneId,
-        title: "Thrift Store Support",
-        shift_date: addLocalDays(1),
-        start_time: "09:00",
-        end_time: "13:00",
-        shift_type: "Thrift Store",
-        location:
-          "Bless This Home Thrift Store",
-        description:
-          "Help customers and organize incoming donations.",
+  {
+    id: shiftOneId,
+    title: "RWH Boutique Support",
+    shift_date: addLocalDays(1),
+    start_time: "09:00",
+    end_time: "13:00",
+    shift_type: "RWH Boutique",
+    location:
+      "RWH Boutique",
+    description:
+      "Help customers and organize incoming donations.",
         duties: [
           "Straighten the showroom",
           "Greet customers",
