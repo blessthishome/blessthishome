@@ -6202,12 +6202,12 @@ function openEditShiftDialog(
 
   byId("createShiftExternalCount").value = String(shift.external_volunteer_count || 0);
 
-  const knownLocations = [
-    "Bless This Home Thrift Store",
-    "Main Warehouse",
-    "Hauler Station",
-    "Delivery Route"
-  ];
+const knownLocations = [
+  "RWH Boutique",
+  "Main Warehouse",
+  "Hauler Station",
+  "Delivery Route"
+];
 
   if (
     knownLocations.includes(
