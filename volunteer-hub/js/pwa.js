@@ -231,7 +231,7 @@
         status: "manual-install",
 
         instructions:
-          "Open the Share menu and select Add to Home Screen."
+          "To install Volunteer Hub, open this page in Safari. Tap the Share button, scroll down and select Add to Home Screen, then tap Add. If shown, leave Open as Web App enabled. Return to your Home Screen, open the Volunteer Hub app and sign in. IMPORTANT: Once signed in, open your Profile tab, scroll to the bottom to App & Notifications, tap Enable Notifications and select Allow. This ensures you can receive shift reminders, schedule changes and important volunteer updates."
       };
     }
 
@@ -239,7 +239,7 @@
       status: "manual-install",
 
       instructions:
-        "Open your browser menu and select Install app or Add to Home Screen, if available."
+        "Open your browser menu (usually the three dots in the upper-right corner). Select Install App or Add to Home Screen and follow the installation prompts. Once installed, open Volunteer Hub from your Home Screen and sign in. IMPORTANT: Open your Profile tab, scroll to the bottom to App & Notifications, tap Enable Notifications and select Allow to receive shift reminders, schedule changes and important volunteer updates."
     };
   }
 
