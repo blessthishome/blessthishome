@@ -1537,12 +1537,19 @@ wireShiftCardButtons(list);
         })
       );
 
-      if (
+            if (
         dateString ===
         todayString()
       ) {
         cell.classList.add(
           "is-today"
+        );
+      } else if (
+        dateString <
+        todayString()
+      ) {
+        cell.classList.add(
+          "is-past"
         );
       }
 
