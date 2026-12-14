@@ -1334,7 +1334,7 @@ for (
       );
   }
 
-  function renderSchedule() {
+    function renderSchedule() {
     const monthLabel =
       byId("scheduleMonthLabel");
 
@@ -1353,82 +1353,105 @@ for (
     renderCalendar(filtered);
     renderSelectedDay();
 
+    const today = todayString();
+
+    const orderedFiltered =
+      [...filtered].sort(
+        (firstShift, secondShift) =>
+          (
+            `${firstShift.shift_date}` +
+            `${firstShift.start_time}`
+          ).localeCompare(
+            `${secondShift.shift_date}` +
+            `${secondShift.start_time}`
+          )
+      );
+
+    const upcomingShifts =
+      orderedFiltered.filter(
+        (shift) =>
+          shift.shift_date >= today
+      );
+
+    const pastShifts =
+      orderedFiltered.filter(
+        (shift) =>
+          shift.shift_date < today
+      );
+
     const list =
-  requireElement("scheduleList");
+      requireElement("scheduleList");
 
-const selectedDate =
-  appState.selectedDate;
+    setEmptyState(
+      list,
+      upcomingShifts.length === 0
+    );
 
-/*
- * Keep chronological organization, but place shifts from
- * the currently selected calendar day at the top.
- */
-const orderedFiltered =
-  [...filtered].sort(
-    (firstShift, secondShift) => {
-      const firstSelected =
-        firstShift.shift_date ===
-        selectedDate
-          ? 0
-          : 1;
+    list.innerHTML =
+      upcomingShifts.length > 0
+        ? upcomingShifts
+            .map((shift) =>
+              shiftCardMarkup(
+                shift,
+                "matching"
+              )
+            )
+            .join("")
+        : "No upcoming shifts match the selected month and filters.";
 
-      const secondSelected =
-        secondShift.shift_date ===
-        selectedDate
-          ? 0
-          : 1;
+    const count =
+      requireElement(
+        "matchingShiftCount"
+      );
 
-      if (
-        firstSelected !==
-        secondSelected
-      ) {
-        return (
-          firstSelected -
-          secondSelected
-        );
+    count.textContent =
+      `${upcomingShifts.length} shift${
+        upcomingShifts.length === 1
+          ? ""
+          : "s"
+      }`;
+
+    wireShiftCardButtons(list);
+
+    const pastSection =
+      byId("pastShiftsSection");
+
+    const pastList =
+      byId("pastScheduleList");
+
+    const pastCount =
+      byId("pastShiftCount");
+
+    if (
+      pastSection &&
+      pastList &&
+      pastCount
+    ) {
+      pastSection.classList.toggle(
+        "is-hidden",
+        pastShifts.length === 0
+      );
+
+      if (pastShifts.length === 0) {
+        pastSection.open = false;
       }
 
-      return (
-        `${firstShift.shift_date}` +
-        `${firstShift.start_time}`
-      ).localeCompare(
-        `${secondShift.shift_date}` +
-        `${secondShift.start_time}`
-      );
-    }
-  );
+      pastCount.textContent =
+        `(${pastShifts.length})`;
 
-setEmptyState(
-  list,
-  orderedFiltered.length === 0
-);
-
-list.innerHTML =
-  orderedFiltered.length > 0
-    ? orderedFiltered
-        .map((shift) =>
-          shiftCardMarkup(
-            shift,
-            "matching"
+      pastList.innerHTML =
+        pastShifts
+          .map((shift) =>
+            shiftCardMarkup(
+              shift,
+              "matching"
+            )
           )
-        )
-        .join("")
-    : "No shifts match the selected month and filters.";
+          .join("");
 
-const count =
-  requireElement(
-    "matchingShiftCount"
-  );
-
-count.textContent =
-  `${orderedFiltered.length} shift${
-    orderedFiltered.length === 1
-      ? ""
-      : "s"
-  }`;
-
-wireShiftCardButtons(list);
-}
+      wireShiftCardButtons(pastList);
+    }
+  }
 
   function renderCalendar(shifts) {
     const container =
@@ -1601,18 +1624,18 @@ wireShiftCardButtons(list);
           .join("")}
       `;
 
-      const selectDate = () => {
+            const selectDate = () => {
         appState.selectedDate =
           dateString;
 
         renderSchedule();
 
         byId(
-  "matchingShiftsSection"
-)?.scrollIntoView({
-  behavior: "smooth",
-  block: "start"
-});
+          "selectedDayPanel"
+        )?.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
       };
 
       cell.addEventListener(
@@ -3819,17 +3842,13 @@ await refreshAvailabilityData();
                     }
                   </div>
 
-                  <h3>
+                                    <h3>
                     ${escapeHtml(
                       message.title
                     )}
                   </h3>
 
-                  <p>
-                    ${escapeHtml(
-                      message.body
-                    )}
-                  </p>
+                  <p class="message-body">${escapeHtml(message.body)}</p>
 
                   <small>
                     ${escapeHtml(
