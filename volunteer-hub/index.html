@@ -885,46 +885,6 @@
 ></div>
 
 <!-- =====================================================
-     MATCHING SHIFTS
-     ===================================================== -->
-
-<section
-  id="matchingShiftsSection"
-  class="schedule-results-section"
-  aria-labelledby="matchingShiftsHeading"
->
-  <div class="section-heading compact-section-heading">
-    <div>
-      <p class="eyebrow">
-        Filtered results
-      </p>
-
-      <h2 id="matchingShiftsHeading">
-        Matching shifts
-      </h2>
-
-      <p class="muted">
-        Shifts matching the selected month, type and staffing filters.
-      </p>
-    </div>
-
-    <span
-      id="matchingShiftCount"
-      class="result-count"
-    >
-      0 shifts
-    </span>
-  </div>
-
-  <div
-    id="scheduleList"
-    class="schedule-accordion-list empty-state"
-  >
-    No shifts match the selected filters.
-  </div>
-</section>
-
-<!-- =====================================================
      SELECTED DAY
      ===================================================== -->
 
@@ -958,8 +918,64 @@
     No date selected.
   </div>
 </article>
-</section>
 
+<!-- =====================================================
+     MATCHING SHIFTS
+     ===================================================== -->
+
+<section
+  id="matchingShiftsSection"
+  class="schedule-results-section"
+  aria-labelledby="matchingShiftsHeading"
+>
+  <div class="section-heading compact-section-heading">
+    <div>
+      <p class="eyebrow">
+        Filtered results
+      </p>
+
+      <h2 id="matchingShiftsHeading">
+        Matching shifts
+      </h2>
+
+      <p class="muted">
+        Today's and upcoming shifts matching the selected month, type and staffing filters.
+      </p>
+    </div>
+
+    <span
+      id="matchingShiftCount"
+      class="result-count"
+    >
+      0 shifts
+    </span>
+  </div>
+
+  <div
+    id="scheduleList"
+    class="schedule-accordion-list empty-state"
+  >
+    No upcoming shifts match the selected filters.
+  </div>
+
+  <details
+    id="pastShiftsSection"
+    class="optional-section past-shifts-section is-hidden"
+  >
+    <summary>
+      Past shifts
+      <span id="pastShiftCount"></span>
+    </summary>
+
+    <div class="optional-section-content">
+      <div
+        id="pastScheduleList"
+        class="schedule-accordion-list"
+      ></div>
+    </div>
+  </details>
+</section>
+        
 <!-- =================================================
      MY SHIFTS
      ================================================= -->
