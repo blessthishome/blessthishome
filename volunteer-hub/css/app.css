@@ -1017,6 +1017,13 @@ select {
   background: rgba(112, 121, 87, 0.07);
 }
 
+/* Preserve original message formatting */
+.message-card > .message-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
 .message-card.pinned {
   border-color: rgba(185, 154, 90, 0.32);
   background:
@@ -2256,4 +2263,26 @@ select {
 .pwa-notification-settings.is-hidden,
 .pwa-device-settings .button.is-hidden {
   display: none !important;
+}
+
+/* =========================================================
+   SCHEDULE HISTORY AND SELECTED DAY NAVIGATION
+   ========================================================= */
+
+#selectedDayPanel {
+  scroll-margin-top: 100px;
+}
+
+.past-shifts-section {
+  margin-top: 1rem;
+}
+
+.past-shifts-section > summary {
+  font-weight: 820;
+}
+
+#pastShiftCount {
+  margin-left: 0.3rem;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
