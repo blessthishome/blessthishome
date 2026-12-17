@@ -12,6 +12,7 @@
   let queue = [], selected = new Set(), offset = 0, requestId = null, transferRetry = null, scanBatch = false;
   let stream = null, frame = 0, scannerCallback = null, scannerGeneration = 0;
   let busy = new Set(), lastReceipt = null, active = null, pendingViewLoad = 0;
+  let pendingDonation=null, pendingOffset=0, pendingListGeneration=0, issuedInvite=null;
   const uuid = () => {
     if (!crypto.randomUUID) throw new Error("This browser cannot generate secure submission IDs. Open the HTTPS Hub.");
     return crypto.randomUUID();
@@ -39,9 +40,9 @@
     return data;
   }
   async function operation(key,button,feedbackId,fn) {
-    if(busy.has(key)||(["scan","assign","transfer","queue"].includes(key)&&["scan","assign","transfer","queue"].some(k=>busy.has(k))))return;
+    if(busy.has(key)||(["receive","pending-open","pending-cancel"].includes(key)&&["receive","pending-open","pending-cancel"].some(k=>busy.has(k)))||(["scan","assign","transfer","queue"].includes(key)&&["scan","assign","transfer","queue"].some(k=>busy.has(k))))return;
     const token=epoch; busy.add(key);
-    const controls=key==="receive"?Array.from(document.querySelectorAll('[data-view-panel="intake"] input, [data-view-panel="intake"] select, [data-view-panel="intake"] textarea, [data-view-panel="intake"] button')).map(el=>[el,el.disabled]):[];
+    const controls=["receive","pending-open","pending-cancel"].includes(key)?Array.from(document.querySelectorAll('[data-view-panel="intake"] input, [data-view-panel="intake"] select, [data-view-panel="intake"] textarea, [data-view-panel="intake"] button')).map(el=>[el,el.disabled]):[];
     controls.forEach(([el])=>el.disabled=true);
     if(button)button.disabled=true;
     try { await fn(); }
@@ -52,12 +53,18 @@
   function canOpen(v) { return v==="intake"?caps.intake:v==="triage"?caps.triage||caps.transfer:v==="ops-access"?caps.manage:false; }
   function nav() {
     document.querySelectorAll("[data-bth-ops-nav]").forEach(b=>b.classList.toggle("is-hidden",!canOpen(b.dataset.view)));
+    visible("opsInvitePanel",caps.intake&&(caps.triage||caps.manage));
     visible("opsAssignPanel",caps.triage);visible("opsTransferPanel",caps.transfer);visible("opsReportPanel",caps.triage||caps.manage);
     if($("opsTriageTitle"))$("opsTriageTitle").textContent=caps.triage?"Donation Triage":"Warehouse Transfers";
   }
   function reset() {
     if(!$("opsDonorMode"))return;
     epoch++;pendingViewLoad++;caps=empty();catalog=[];lines=[];donor=null;recipient=null;queue=[];selected.clear();offset=0;scanBatch=false;requestId=null;transferRetry=null;lastReceipt=null;active=null;busy.clear();stopCamera();
+    pendingDonation=null;pendingOffset=0;pendingListGeneration++;issuedInvite=null;
+    for(const id of ["opsInviteEmail","opsInviteLink","opsPendingSearch"])if($(id))$(id).value="";
+    for(const id of ["opsPendingSummary","opsPendingPhotos","opsPendingResults"])if($(id))$(id).replaceChildren();
+    for(const id of ["opsInviteFeedback","opsPendingFeedback"])feedback(id);
+    for(const id of ["opsInviteOutput","opsPendingSelected","opsPendingPrevious","opsPendingNext"])visible(id,false);
     nav();
     for(const id of ["opsDonorSearch","opsFirst","opsLast","opsOrg","opsEmail","opsPhone","opsNotes","opsItemSearch","opsRecipientSearch","opsTransferNote"])if($(id))$(id).value="";
     for(const id of ["opsDonorResults","opsDonorSelected","opsRecipientResults","opsRecipientSelected","opsLines","opsQueue","opsReceipts","opsPeople","opsMappings","opsPrintPreview","opsPrintSheet","opsReportResult"])if($(id))$(id).replaceChildren();
@@ -88,7 +95,7 @@
       if(view==="intake"){
         catalog=await rpc("bth_ops_catalog"); if(token!==epoch||load!==pendingViewLoad)return;
         if(!lines.length)lines.push({type_id:"",tag:"",quantity:1,description:""});
-        renderLines();updateDonorMode();await loadReceipts();
+        renderLines();updateDonorMode();try{await loadPending(true);}catch(e){if(token===epoch&&active===view)feedback("opsPendingFeedback",e.message,true);}if(token===epoch&&active===view)await loadReceipts();
       } else if(view==="triage"){
         if(!caps.triage && $("opsFilter").value==="unassigned")$("opsFilter").value="assigned";
         const unassigned=$("opsFilter").querySelector('option[value="unassigned"]'); if(unassigned)unassigned.disabled=!caps.triage;
@@ -100,7 +107,10 @@
   function updateDonorMode(){
     if(!$("opsDonorMode"))return;
     const mode=$("opsDonorMode").value;
-    visible("opsDonorExisting",mode==="existing");visible("opsDonorNew",mode==="new");
+    visible("opsDonorModeField",!pendingDonation);
+    visible("opsPendingSelected",!!pendingDonation);
+    visible("opsDonorExisting",!pendingDonation&&mode==="existing");visible("opsDonorNew",!pendingDonation&&mode==="new");
+    if($("opsSaveIntake"))$("opsSaveIntake").textContent=pendingDonation?"Confirm receipt & save donation":"Save donation";
   }
   function updateTransferDest(){if($("opsTransferDest"))visible("opsFamilyFields",$("opsTransferDest").value==="Families");}
   function typeOptions(value) {
@@ -149,8 +159,8 @@
     if(!caps.intake)return;
     const mode=$("opsDonorMode").value;
     let d={mode};
-    if(mode==="existing"){if(!donor)throw new Error("Choose an existing donor.");d.id=donor.id;}
-    if(mode==="new"){
+    if(!pendingDonation&&mode==="existing"){if(!donor)throw new Error("Choose an existing donor.");d.id=donor.id;}
+    if(!pendingDonation&&mode==="new"){
       d={mode,first_name:text("opsFirst"),last_name:text("opsLast"),organization:text("opsOrg"),email:text("opsEmail"),phone:text("opsPhone")};
       if(!d.first_name&&!d.last_name&&!d.organization)throw new Error("Enter a donor name or organization.");
       if(d.email&&!$("opsEmail").checkValidity())throw new Error("Enter a valid email address.");
@@ -158,15 +168,100 @@
     const items=lines.map(l=>({type_id:l.type_id,tag:cleanTag(l.tag),quantity:Number(l.quantity),description:l.description.trim()}));
     if(!items.length||items.some(l=>!l.type_id||!tagPattern.test(l.tag)||!Number.isInteger(l.quantity)||l.quantity<1||l.quantity>500))throw new Error("Choose an item type, valid BTH tag and quantity for every item.");
     if(new Set(items.map(l=>l.tag)).size!==items.length)throw new Error("Each item needs a different QR tag.");
-    requestId ||= uuid();
+    if(!pendingDonation)requestId ||= uuid();
     feedback("opsIntakeFeedback","Saving donation…");
-    const receipt=await rpc("bth_ops_receive",{p_batch_id:requestId,p_donor:d,p_items:items,p_notes:text("opsNotes")||null});
+    const wasPending=!!pendingDonation;
+    const receipt=wasPending
+      ?await rpc("bth_donor_receive",{p_id:pendingDonation.id,p_items:items,p_notes:text("opsNotes")||null})
+      :await rpc("bth_ops_receive",{p_batch_id:requestId,p_donor:d,p_items:items,p_notes:text("opsNotes")||null});
+    pendingDonation=null;$("opsPendingSummary")?.replaceChildren();$("opsPendingPhotos")?.replaceChildren();
     lastReceipt=receipt;requestId=null;donor=null;lines=[{type_id:"",tag:"",quantity:1,description:""}];
     for(const id of ["opsDonorSearch","opsFirst","opsLast","opsOrg","opsEmail","opsPhone","opsNotes"])$(id).value="";
     $("opsDonorResults").replaceChildren();visible("opsDonorSelected",false);$("opsDonorMode").value="existing";updateDonorMode();renderLines();
     feedback("opsIntakeFeedback","Donation saved. Items are ready for triage.");
     showReceipt(receipt);
+    if(wasPending)try{await loadPending(true);}catch(e){feedback("opsPendingFeedback","Donation saved. Refresh to update this list.",false);}
     try {await loadReceipts();}catch(e){feedback("opsIntakeFeedback","Donation saved. Could not refresh recent receipts.",false);}
+  }
+  async function issueInvite(){
+    if(!caps.intake||!(caps.triage||caps.manage))return;
+    const email=text("opsInviteEmail");
+    if(!email||!$("opsInviteEmail").checkValidity())throw new Error("Enter the approved donor email.");
+    if(issuedInvite&&!window.confirm("Create another invitation? The previous link will remain valid until used, revoked or expired."))return;
+    const r=await rpc("bth_donor_issue",{p_email:email});
+    if(!/^[0-9a-f]{64}$/.test(r?.token||""))throw new Error("Invalid invitation response.");
+    const url=new URL("./donor/",document.baseURI);url.hash="invite="+r.token;
+    issuedInvite={id:r.id,url:url.href};$("opsInviteLink").value=issuedInvite.url;
+    visible("opsInviteOutput",true);feedback("opsInviteFeedback","Link ready to send privately to the donor.");
+  }
+  async function copyInvite(){
+    if(!issuedInvite)return;
+    try{await navigator.clipboard.writeText(issuedInvite.url);feedback("opsInviteFeedback","Link copied. Send it directly to the approved donor.");}
+    catch(e){$("opsInviteLink").focus();$("opsInviteLink").select();feedback("opsInviteFeedback","Select and copy the highlighted link.");}
+  }
+  async function cancelInvite(){
+    if(!issuedInvite||!window.confirm("Revoke this donor invitation?"))return;
+    await rpc("bth_donor_cancel",{p_id:issuedInvite.id});
+    issuedInvite=null;$("opsInviteLink").value="";visible("opsInviteOutput",false);feedback("opsInviteFeedback","Invitation revoked.");
+    try{await loadPending(true);}catch(e){feedback("opsPendingFeedback","Refresh the pending list.",true);}
+  }
+  async function loadPending(resetOffset=false){
+    if(!caps.intake||!$("opsPendingResults"))return;
+    if(resetOffset)pendingOffset=0;
+    const generation=++pendingListGeneration,token=epoch;
+    $("opsPendingResults").textContent="Loading pending donations…";
+    const rows=await rpc("bth_donor_pending",{p_query:text("opsPendingSearch")||null,p_offset:pendingOffset});
+    if(token!==epoch||generation!==pendingListGeneration||active!=="intake")return;
+    const data=rows||[];
+    $("opsPendingResults").innerHTML=data.length?data.map((d,i)=>'<article class="ops-item-card"><strong>'+esc(d.name)+'</strong><div class="muted">'+esc(formatDate(d.submitted_at))+' · '+esc(d.item_types)+' item type(s) · '+esc(d.photo_count)+' photo(s)</div><button type="button" class="button button-secondary" data-open-pending="'+i+'">Review donation</button>'+((caps.triage||caps.manage)?'<button type="button" class="text-button" data-cancel-pending="'+i+'">Cancel submission</button>':'')+'</article>').join(""):'<p class="muted">No pending donations found.</p>';
+    $("opsPendingResults").querySelectorAll("[data-open-pending]").forEach(b=>b.addEventListener("click",()=>operation("pending-open",b,"opsPendingFeedback",()=>openPending(data[Number(b.dataset.openPending)].id))));
+    $("opsPendingResults").querySelectorAll("[data-cancel-pending]").forEach(b=>b.addEventListener("click",()=>operation("pending-cancel",b,"opsPendingFeedback",()=>cancelPending(data[Number(b.dataset.cancelPending)].id))));
+    visible("opsPendingPrevious",pendingOffset>0);visible("opsPendingNext",data.length===25);feedback("opsPendingFeedback");
+  }
+  function clearPending(){
+    pendingDonation=null;requestId=null;donor=null;
+    lines=[{type_id:"",tag:"",quantity:1,description:""}];
+    for(const id of ["opsDonorSearch","opsFirst","opsLast","opsOrg","opsEmail","opsPhone","opsNotes"])$(id).value="";
+    $("opsDonorResults").replaceChildren();visible("opsDonorSelected",false);$("opsDonorMode").value="existing";
+    $("opsPendingSummary").replaceChildren();$("opsPendingPhotos").replaceChildren();updateDonorMode();renderLines();
+  }
+  async function openPending(id){
+    if(pendingDonation?.id===id)return;
+    if((pendingDonation||donor||requestId||lines.some(l=>l.type_id||l.tag||l.description)||["opsFirst","opsLast","opsOrg","opsEmail","opsPhone","opsNotes"].some(k=>text(k)))&&!window.confirm("Replace the current unsaved intake draft with this submitted donation?"))return;
+    const d=await rpc("bth_donor_detail",{p_id:id});
+    if(active!=="intake")return;
+    clearPending();pendingDonation=d;
+    const p=d.donor; const name=[p.first_name,p.last_name].filter(Boolean).join(" ");
+    $("opsPendingSummary").innerHTML='<strong>'+esc(name)+'</strong><div>'+esc(p.organization||"")+'</div><div style="overflow-wrap:anywhere">'+esc(p.email||"")+'</div><div>'+esc(p.phone||"")+'</div><div class="muted">Signed: '+esc(d.signature)+'</div><div class="muted">Verify the items below against the actual donation before assigning tags.</div>';
+    $("opsNotes").value=d.note||"";
+    lines=(d.items||[]).flatMap(x=>{
+      const t=catalog.find(c=>c.id===x.type_id);
+      const isIndividual=t?t.mode==="individual":x.mode==="individual";
+      const desc=t?x.description||"":("Requested: "+x.name+" "+(x.description||"")).slice(0,500);
+      return Array.from({length:isIndividual?Number(x.quantity):1},()=>({type_id:t?.id||"",tag:"",quantity:isIndividual?1:Number(x.quantity),description:desc}));
+    });
+    if(!lines.length)lines=[{type_id:"",tag:"",quantity:1,description:""}];
+    updateDonorMode();renderLines();feedback("opsIntakeFeedback","Verify actual items and scan or enter each QR tag before confirming receipt.");
+    $("opsPendingSelected").scrollIntoView({behavior:"smooth",block:"start"});
+    for(const [i,path] of (d.photos||[]).entries()){
+      const btn=document.createElement("button");btn.type="button";btn.className="button button-secondary";btn.textContent="View donor photo "+(i+1);
+      btn.addEventListener("click",()=>operation("pending-photo",btn,"opsIntakeFeedback",async()=>{
+        if(pendingDonation?.id!==id)return;
+        const token=epoch;
+        const r=await window.BTH_STATE.supabase.storage.from("bth-donor-photos").createSignedUrl(path,120);
+        if(token!==epoch||pendingDonation?.id!==id)return;
+        if(r.error||!r.data?.signedUrl)throw new Error("Photo unavailable.");
+        const url=new URL(r.data.signedUrl);
+        if(url.protocol!=="https:")throw new Error("Invalid photo URL.");
+        const a=document.createElement("a");a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";a.className="button button-secondary";a.textContent="Open photo "+(i+1)+" (expires in 2 minutes)";btn.after(a); 
+      }));
+      $("opsPendingPhotos").append(btn);
+    }
+  }
+  async function cancelPending(id){
+    if(!(caps.triage||caps.manage)||!window.confirm("Cancel this submission? No inventory will be created."))return;
+    await rpc("bth_donor_cancel",{p_id:id});if(pendingDonation?.id===id)clearPending();await loadPending(true);
+    feedback("opsPendingFeedback","Submission cancelled.");
   }
   async function loadReceipts(){
     const data=await rpc("bth_ops_recent_receipts");
@@ -343,6 +438,15 @@
       if(remove&&lines.length>1){lines.splice(Number(remove.dataset.removeLine),1);renderLines();}
       if(scanButton){const index=Number(scanButton.dataset.scanLine);void scan(code=>{if(lines[index]){lines[index].tag=code;renderLines();}});}
     });
+    action("opsIssueInvite","invitation","opsInviteFeedback",issueInvite);
+    action("opsCopyInvite","copy-invitation","opsInviteFeedback",copyInvite);
+    action("opsCancelInvite","invitation","opsInviteFeedback",cancelInvite);
+    action("opsPendingFind","pending-list","opsPendingFeedback",()=>loadPending(true));
+    action("opsPendingRefresh","pending-list","opsPendingFeedback",()=>loadPending(true));
+    action("opsPendingPrevious","pending-list","opsPendingFeedback",async()=>{pendingOffset=Math.max(0,pendingOffset-25);await loadPending();});
+    action("opsPendingNext","pending-list","opsPendingFeedback",async()=>{pendingOffset+=25;await loadPending();});
+    bind("opsPendingSearch","keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("opsPendingFind").click();}});
+    bind("opsPendingClear","click",()=>{if(!busy.has("receive")&&!busy.has("pending-open")&&!busy.has("pending-cancel")&&window.confirm("Discard this unsaved intake draft? The donor submission remains pending."))clearPending();});
     action("opsSaveIntake","receive","opsIntakeFeedback",saveIntake);
     action("opsRefreshReceipts","receipts","opsIntakeFeedback",loadReceipts);
     action("opsPrintTags","tags","opsTagsFeedback",()=>printTags(false));
