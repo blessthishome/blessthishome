@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f7f2e8">
+<title>Donation Self-Entry | Bless This Home</title>
+<link rel="icon" href="../assets/branding/favicon.png">
+<link rel="stylesheet" href="../css/app.css">
+<link rel="stylesheet" href="./donor.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="../js/config.js"></script>
+<script defer src="./donor.js?v=20261217-4"></script>
+</head>
+<body class="donor-page">
+<header class="donor-header"><img src="../assets/branding/logo.png" alt="Bless This Home" width="82" height="82"><div><h1>Donation Self-Entry</h1><p>Bless This Home</p></div></header>
+<main class="donor-main">
+<p id="donorStatus" role="status" aria-live="polite">Checking your donation invitation…</p>
+<form id="donorForm" hidden>
+<section class="donor-card">
+<h2>Your information</h2>
+<div class="donor-grid">
+<label>First name<input id="firstName" autocomplete="given-name" maxlength="100" required></label>
+<label>Last name<input id="lastName" autocomplete="family-name" maxlength="100" required></label>
+</div>
+<label>Organization (optional)<input id="organization" maxlength="150" autocomplete="organization"></label>
+<label>Email used for your invitation<input id="email" type="email" autocomplete="email" maxlength="254" required></label>
+<label>Phone (optional)<input id="phone" type="tel" autocomplete="tel" maxlength="35"></label>
+</section>
+<section class="donor-card">
+<h2>Items you plan to donate</h2>
+<p class="donor-muted">Optional. Our intake team will verify the items when they arrive.</p>
+<div id="donorItems"></div>
+<button type="button" class="donor-secondary" id="addItem">+ Add item</button>
+<label>Donation notes (optional)<textarea id="donorNote" maxlength="2000" rows="3" placeholder="Anything we should know?"></textarea></label>
+</section>
+<section class="donor-card">
+<h2>Photos (optional)</h2>
+<p class="donor-muted">Up to three photos of your donated items. Avoid personal documents and faces.</p>
+<label>Choose photos<input id="photos" type="file" accept="image/*" multiple></label>
+<p id="photoStatus" role="status" class="donor-muted"></p>
+</section>
+<section class="donor-card">
+<h2>Confirmation</h2>
+<label>Typed signature<input id="signature" maxlength="200" required placeholder="Your full name"></label>
+<label class="donor-check"><input type="checkbox" id="agree" required> I confirm that the information above is accurate and that I intend to donate these items to Bless This Home.</label>
+<p class="donor-muted">Your contact details and photos will be used by the authorized BTH intake team to coordinate your donation. Submitting this form does not confirm receipt.</p>
+<button type="submit" class="donor-primary" id="submitDonor">Submit donation</button>
+<p id="donorError" role="status" aria-live="polite"></p>
+</section>
+</form>
+</main>
+</body>
+</html>
