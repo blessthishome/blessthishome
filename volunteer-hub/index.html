@@ -78,7 +78,7 @@
 
   <link rel="stylesheet" href="./css/operations.css">
 <script defer src="./vendor/qr.bundle.js"></script>
-<script defer src="./js/operations.js?v=20261217-3"></script>
+<script defer src="./js/operations.js?v=20261217-4"></script>
   <script
     defer
     src="./js/app.js"
@@ -2321,7 +2321,12 @@
         <div class="bth-ops-layout">
           <div class="panel bth-ops-stack">
             <h2>Donor</h2>
-            <label class="field"><span>Donation type</span><select id="opsDonorMode"><option value="existing">Existing donor</option><option value="new">New donor</option><option value="anonymous">Anonymous</option></select></label>
+            <div id="opsPendingSelected" class="bth-ops-stack is-hidden">
+  <div class="bth-ops-selected" id="opsPendingSummary"></div>
+  <div id="opsPendingPhotos" class="bth-ops-stack"></div>
+  <button id="opsPendingClear" class="button button-secondary" type="button">Return to walk-in intake</button>
+</div>
+<label class="field" id="opsDonorModeField"><span>Donation type</span><select id="opsDonorMode"><option value="existing">Existing donor</option><option value="new">New donor</option><option value="anonymous">Anonymous</option></select></label>
             <div id="opsDonorExisting" class="bth-ops-stack">
               <label class="field"><span>Find donor</span><input id="opsDonorSearch" type="search" placeholder="Name, email or phone" maxlength="100" autocomplete="off"></label>
               <button class="button button-secondary" id="opsDonorFind" type="button">Search donors</button>
@@ -2349,6 +2354,26 @@
           <div class="bth-ops-inline"><label class="field"><span>Number of tags</span><input id="opsTagCount" type="number" min="1" max="100" value="24"></label><button class="button button-primary" id="opsPrintTags" type="button">Generate &amp; print</button><button class="button button-secondary" id="opsUnusedTags" type="button">Reprint unused</button></div>
           <p id="opsTagsFeedback" class="form-feedback" role="status"></p>
         </div>
+        <div class="panel bth-ops-stack bth-ops-section is-hidden" id="opsInvitePanel">
+  <h2>Donor self-entry</h2>
+  <p class="muted">Send an approved donor a private, single-use invitation. No account is required.</p>
+  <label class="field"><span>Approved donor email</span><input id="opsInviteEmail" type="email" maxlength="254" autocomplete="off" placeholder="Email address"></label>
+  <button id="opsIssueInvite" class="button button-primary" type="button">Create donor link</button>
+  <div id="opsInviteOutput" class="bth-ops-stack is-hidden">
+    <label class="field"><span>Private link (expires in 7 days)</span><input id="opsInviteLink" readonly type="text" autocomplete="off" spellcheck="false"></label>
+    <button id="opsCopyInvite" class="button button-secondary" type="button">Copy link</button>
+    <button id="opsCancelInvite" class="text-button" type="button">Revoke this invitation</button>
+  </div>
+  <p id="opsInviteFeedback" class="form-feedback" role="status" aria-live="polite"></p>
+</div>
+<div id="opsPendingPanel" class="panel bth-ops-stack bth-ops-section">
+  <div class="bth-ops-heading"><h2>Pending donations</h2><button id="opsPendingRefresh" class="button button-secondary" type="button">Refresh</button></div>
+  <label class="field"><span>Find a submitted donation</span><input id="opsPendingSearch" type="search" maxlength="100" placeholder="Donor name or email" autocomplete="off"></label>
+  <button id="opsPendingFind" class="button button-secondary" type="button">Search</button>
+  <div id="opsPendingResults" class="bth-ops-stack" aria-live="polite"></div>
+  <div class="bth-ops-inline"><button class="button button-secondary is-hidden" id="opsPendingPrevious" type="button">Previous</button><button class="button button-secondary is-hidden" id="opsPendingNext" type="button">Next</button></div>
+  <p id="opsPendingFeedback" class="form-feedback" role="status" aria-live="polite"></p>
+</div>
         <div class="panel bth-ops-stack bth-ops-section"><div class="bth-ops-heading"><h2>Recent donations</h2><button class="button button-secondary" id="opsRefreshReceipts" type="button">Refresh</button></div><div id="opsReceipts" class="bth-ops-stack" aria-live="polite"></div></div>
       </section>
       <section class="view bth-ops-view" data-view-panel="triage">
