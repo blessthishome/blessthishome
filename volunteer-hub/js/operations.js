@@ -394,12 +394,97 @@
     await rpc("bth_ops_transfer_program",{p_request_id:transferRetry.id,...payload});transferRetry=null;recipient=null;visible("opsRecipientSelected",false);$("opsRecipientResults").replaceChildren();$("opsRecipientSearch").value="";$("opsTransferNote").value="";if($("opsFamilyProgram"))$("opsFamilyProgram").value="";
     feedback("opsTriageFeedback","Transfer recorded. Inventory and distribution history updated.");await loadQueue(false);
   }
-  async function report(){
-    const f=text("opsReportFrom"),t=text("opsReportTo");if(!f||!t||f>t)throw new Error("Choose a valid date range.");
+    async function report(){
+    const result=$("opsReportResult");
+    result.replaceChildren();
+
+    const f=text("opsReportFrom"),t=text("opsReportTo");
+    if(!f||!t||f>t)throw new Error("Choose a valid date range.");
+
     const r=await rpc("bth_ops_report",{p_from:f,p_to:t});
-    const denom=Number(r.received)-Number(r.store_assigned)-Number(r.consignment_assigned),pct=denom>0?(100*Number(r.families_transferred)/denom).toFixed(1)+"%":"—";
-    const entries=[["Received",r.received],["Assigned to store",r.store_assigned],["Assigned to consignment",r.consignment_assigned],["Family-eligible (including unassigned)",denom],["Actually distributed to families",r.families_transferred],["Abundance Giving",r.abundance_transferred??"—"],["Full Setup",r.full_setup_transferred??"—"],["Unclassified family distributions",r.unclassified_family_transferred??"—"],["Awaiting triage",r.unassigned]];
-    $("opsReportResult").innerHTML='<div class="ops-report-number"><strong>'+esc(pct)+'</strong><span>Family distribution rate</span></div><dl class="ops-report-list">'+entries.map(x=>'<div><dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd></div>').join("")+'</dl><p class="muted">Based on the new tagged intake cohort received in the selected dates, with transfers recorded through today. Bags/boxes count as units. '+(Number(r.unassigned)>0?"Provisional until all items are assigned.":"")+'</p>';
+
+    const denom=Number(r.received)-Number(r.store_assigned)-Number(r.consignment_assigned);
+    const pct=denom>0?(100*Number(r.families_transferred)/denom).toFixed(1)+"%":"—";
+
+    const entries=[
+      ["Received",r.received],
+      ["Assigned to store",r.store_assigned],
+      ["Assigned to consignment",r.consignment_assigned],
+      ["Family-eligible (including unassigned)",denom],
+      ["Actually distributed to families",r.families_transferred],
+      ["Abundance Giving",r.abundance_transferred??"—"],
+      ["Full Setup",r.full_setup_transferred??"—"],
+      ["Unclassified family distributions",r.unclassified_family_transferred??"—"],
+      ["Awaiting triage",r.unassigned]
+    ];
+
+    const generated=formatDate(new Date())+" ET";
+
+    const note="Based on tagged intake received in the selected dates, with transfers recorded as of report generation. Bags/boxes count as units."+(Number(r.unassigned)>0?" Provisional until all items are assigned.":"");
+
+    const reportRows=[
+      ["Received from",f],
+      ["Received through",t],
+      ["Report generated",generated],
+      ["Family distribution rate",pct],
+      ...entries,
+      ["Notes",note]
+    ];
+
+    function currentDates(){
+      if(text("opsReportFrom")===f&&text("opsReportTo")===t)return true;
+
+      feedback("opsTriageFeedback","Date range changed. Run the report again before exporting.",true);
+      return false;
+    }
+
+    if(!currentDates())return;
+
+    result.innerHTML=
+      '<p class="muted">'+esc(f)+' through '+esc(t)+' · Generated '+esc(generated)+'</p>'+
+      '<div class="ops-report-number"><strong>'+esc(pct)+'</strong><span>Family distribution rate</span></div>'+
+      '<dl class="ops-report-list">'+entries.map(x=>'<div><dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd></div>').join("")+'</dl>'+
+      '<p class="muted">'+esc(note)+'</p>'+
+      '<div class="bth-ops-actions">'+
+      '<button class="button button-secondary" id="opsReportExportCsv" type="button">Export CSV</button>'+
+      '<button class="button button-secondary" id="opsReportPrint" type="button">Print / Save PDF</button>'+
+      '</div>';
+
+    $("opsReportExportCsv").addEventListener("click",()=>{
+      if(!currentDates())return;
+
+      const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+
+      const csv=[["Metric","Value"],...reportRows]
+        .map(row=>row.map(quote).join(","))
+        .join("\r\n");
+
+      const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8;"});
+      const url=URL.createObjectURL(blob);
+
+      const a=document.createElement("a");
+      a.href=url;
+      a.download="BTH-family-distribution-"+f+"-to-"+t+".csv";
+
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+    });
+
+    $("opsReportPrint").addEventListener("click",()=>{
+      if(!currentDates())return;
+
+      const html='<div class="ops-receipt"><h1>Bless This Home</h1>'+
+        '<h2>Family distribution report</h2><p><strong>Family distribution rate: '+esc(pct)+'</strong></p>'+
+        '<p>Received '+esc(f)+' through '+esc(t)+' · Generated '+esc(generated)+'</p>'+
+        '<table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>'+
+        entries.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+esc(x[1])+'</td></tr>').join("")+
+        '</tbody></table><p>'+esc(note)+'</p></div>';
+
+      showPrint("Family distribution report",html);
+    });
   }
   async function loadPeople(){
     const [people,mappings]=await Promise.all([rpc("bth_ops_people"),rpc("bth_ops_catalog_admin")]);
