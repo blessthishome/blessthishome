@@ -76,6 +76,9 @@
     src="./js/data.js"
   ></script>
 
+  <link rel="stylesheet" href="./css/operations.css">
+  <script defer src="./vendor/qr.bundle.js"></script>
+  <script defer src="./js/operations.js"></script>
   <script
     defer
     src="./js/app.js"
@@ -496,6 +499,9 @@
         >
           Reports
         </button>
+        <button class="nav-button is-hidden" type="button" data-view="intake" data-bth-ops-nav>Donation Intake</button>
+        <button class="nav-button is-hidden" type="button" data-view="triage" data-bth-ops-nav>Triage &amp; Transfers</button>
+        <button class="nav-button is-hidden" type="button" data-view="ops-access" data-bth-ops-nav>Operational Access</button>
       </nav>
 
       <button
@@ -2310,6 +2316,86 @@
           ></p>
         </form>
       </section>
+      <section class="view bth-ops-view" data-view-panel="intake">
+        <header class="view-heading"><div><h1>Donation Intake</h1><p>Register the donation and attach a tag. Destination decisions come later.</p></div></header>
+        <div class="bth-ops-layout">
+          <div class="panel bth-ops-stack">
+            <h2>Donor</h2>
+            <label class="field"><span>Donation type</span><select id="opsDonorMode"><option value="existing">Existing donor</option><option value="new">New donor</option><option value="anonymous">Anonymous</option></select></label>
+            <div id="opsDonorExisting" class="bth-ops-stack">
+              <label class="field"><span>Find donor</span><input id="opsDonorSearch" type="search" placeholder="Name, email or phone" maxlength="100" autocomplete="off"></label>
+              <button class="button button-secondary" id="opsDonorFind" type="button">Search donors</button>
+              <div id="opsDonorResults" class="bth-ops-stack" aria-live="polite"></div>
+              <div id="opsDonorSelected" class="bth-ops-selected is-hidden"></div>
+            </div>
+            <div id="opsDonorNew" class="bth-ops-stack is-hidden">
+              <div class="form-grid two-columns"><label class="field"><span>First name</span><input id="opsFirst" autocomplete="off" maxlength="100"></label><label class="field"><span>Last name</span><input id="opsLast" autocomplete="off" maxlength="100"></label></div>
+              <label class="field"><span>Organization (optional)</span><input id="opsOrg" maxlength="150"></label>
+              <label class="field"><span>Email (optional)</span><input id="opsEmail" type="email" maxlength="254" autocomplete="off"></label>
+              <label class="field"><span>Phone (optional)</span><input id="opsPhone" type="tel" maxlength="35" autocomplete="off"></label>
+            </div>
+            <label class="field"><span>Intake note (optional)</span><textarea id="opsNotes" rows="2" maxlength="2000"></textarea></label>
+          </div>
+          <div class="panel bth-ops-stack">
+            <div class="bth-ops-heading"><h2>Items received</h2><button class="button button-secondary" id="opsNewLine" type="button">+ Add item</button></div>
+            <div id="opsLines" class="bth-ops-stack"></div>
+            <button class="button button-primary" id="opsSaveIntake" type="button">Save donation</button>
+            <p id="opsIntakeFeedback" class="form-feedback" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="panel bth-ops-stack bth-ops-section">
+          <h2>QR labels</h2>
+          <p class="muted">Print tags in advance. Attach one to each furniture piece or household lot.</p>
+          <div class="bth-ops-inline"><label class="field"><span>Number of tags</span><input id="opsTagCount" type="number" min="1" max="100" value="24"></label><button class="button button-primary" id="opsPrintTags" type="button">Generate &amp; print</button><button class="button button-secondary" id="opsUnusedTags" type="button">Reprint unused</button></div>
+          <p id="opsTagsFeedback" class="form-feedback" role="status"></p>
+        </div>
+        <div class="panel bth-ops-stack bth-ops-section"><div class="bth-ops-heading"><h2>Recent donations</h2><button class="button button-secondary" id="opsRefreshReceipts" type="button">Refresh</button></div><div id="opsReceipts" class="bth-ops-stack" aria-live="polite"></div></div>
+      </section>
+      <section class="view bth-ops-view" data-view-panel="triage">
+        <header class="view-heading"><div><h1 id="opsTriageTitle">Donation Triage</h1><p>Assign a destination, then confirm only when items actually leave the warehouse.</p></div></header>
+        <div class="panel bth-ops-stack">
+          <div class="form-grid two-columns">
+            <label class="field"><span>Status</span><select id="opsFilter"><option value="open">All awaiting transfer</option><option value="unassigned">Awaiting triage</option><option value="assigned">Assigned</option><option value="transferred">Transferred</option><option value="all">All records</option></select></label>
+            <label class="field"><span>Search item or tag</span><input id="opsItemSearch" type="search" maxlength="100" placeholder="Item name or BTH tag"></label>
+          </div>
+          <div class="bth-ops-actions"><button class="button button-primary" id="opsScanSearch" type="button">Scan QR tag</button><button class="button button-secondary" id="opsSearchItems" type="button">Search / Refresh</button></div>
+          <div id="opsItemCount" class="muted" aria-live="polite"></div>
+          <div class="bth-ops-toolbar">
+            <label class="bth-ops-check"><input id="opsSelectAll" type="checkbox"> Select available items</label>
+            <strong id="opsSelectionCount">0 selected</strong>
+          </div>
+          <div id="opsQueue" class="bth-ops-stack" aria-live="polite"></div>
+          <div class="bth-ops-actions"><button class="button button-secondary is-hidden" id="opsPrevious" type="button">Previous</button><button class="button button-secondary is-hidden" id="opsNext" type="button">Next</button></div>
+        </div>
+        <div class="panel bth-ops-stack bth-ops-section" id="opsAssignPanel">
+          <h2>Assign destination</h2><p class="muted">Assignment does not change stock.</p>
+          <div class="bth-ops-destinations"><button class="button button-secondary ops-dest-families" data-ops-assign="Families" type="button">Families</button><button class="button button-secondary ops-dest-store" data-ops-assign="Resale With Heart" type="button">Resale With Heart</button><button class="button button-secondary ops-dest-consignment" data-ops-assign="Consignment" type="button">Consignment</button></div>
+          <button class="text-button" id="opsClearAssignment" type="button">Return selected items to triage</button>
+        </div>
+        <div class="panel bth-ops-stack bth-ops-section" id="opsTransferPanel">
+          <h2>Confirm physical transfer</h2>
+          <label class="field"><span>Destination</span><select id="opsTransferDest"><option value="Families">Families</option><option value="Resale With Heart">Resale With Heart</option><option value="Consignment">Consignment</option></select></label>
+          <div id="opsFamilyFields" class="bth-ops-stack">
+            <label class="field"><span>Family recipient</span><input type="search" id="opsRecipientSearch" placeholder="Search existing recipient" maxlength="100"></label>
+            <button class="button button-secondary" id="opsFindRecipient" type="button">Find recipient</button>
+            <div id="opsRecipientResults" class="bth-ops-stack"></div><div id="opsRecipientSelected" class="bth-ops-selected is-hidden"></div>
+          </div>
+          <label class="field"><span>Transfer note (optional)</span><textarea id="opsTransferNote" rows="2" maxlength="1000"></textarea></label>
+          <button class="button button-primary" id="opsConfirmTransfer" type="button">Confirm transfer</button>
+          <p class="muted">This records a distribution and deducts the selected quantity from warehouse inventory.</p>
+        </div>
+        <p id="opsTriageFeedback" class="form-feedback" role="status" aria-live="polite"></p>
+        <div class="panel bth-ops-stack bth-ops-section" id="opsReportPanel">
+          <h2>Family distribution report</h2>
+          <div class="form-grid two-columns"><label class="field"><span>Received from</span><input id="opsReportFrom" type="date"></label><label class="field"><span>Received through</span><input id="opsReportTo" type="date"></label></div>
+          <button class="button button-secondary" id="opsReportRun" type="button">Run report</button><div id="opsReportResult" aria-live="polite"></div>
+        </div>
+      </section>
+      <section class="view bth-ops-view" data-view-panel="ops-access">
+        <header class="view-heading"><div><h1>Operational Access</h1><p>Grant intake, triage and transfer permissions to approved volunteers.</p></div></header>
+        <div class="panel bth-ops-stack"><div class="bth-ops-heading"><h2>Active accounts</h2><button class="button button-secondary" id="opsReloadPeople" type="button">Refresh</button></div><div id="opsPeople" class="bth-ops-stack"></div><p id="opsAccessFeedback" class="form-feedback" role="status" aria-live="polite"></p></div>
+        <div class="panel bth-ops-stack bth-ops-section"><h2>Inventory type mapping</h2><p class="muted">If more than one existing inventory record matches an item type, select the correct one here.</p><div id="opsMappings" class="bth-ops-stack"></div></div>
+      </section>
     </main>
   </div>
 
@@ -3117,5 +3203,18 @@
       ></p>
     </form>
   </dialog>
+  <dialog id="opsCameraDialog" class="app-dialog bth-ops-camera">
+    <div class="bth-ops-stack">
+      <div class="bth-ops-heading"><h2>Scan QR tag</h2><button class="dialog-close" type="button" id="opsCameraClose" aria-label="Close scanner">×</button></div>
+      <video id="opsCameraVideo" playsinline muted autoplay></video>
+      <p id="opsCameraFeedback" class="form-feedback" role="status" aria-live="polite">Opening camera…</p>
+      <label class="field"><span>Or enter tag manually</span><input id="opsCameraManual" maxlength="16" placeholder="BTH-…" autocapitalize="characters"></label>
+      <button class="button button-primary" id="opsCameraUse" type="button">Use tag</button>
+    </div>
+  </dialog>
+  <dialog id="opsPrintDialog" class="bth-ops-print">
+    <div class="bth-ops-stack"><div class="bth-ops-heading"><h2 id="opsPrintTitle">Print</h2><button id="opsPrintClose" class="dialog-close" type="button" aria-label="Close print preview">×</button></div>
+    <div id="opsPrintPreview"></div><div class="bth-ops-actions"><button class="button button-primary" id="opsPrintNow" type="button">Print / Save PDF</button><a class="button button-secondary is-hidden" id="opsEmailReceipt">Open email draft</a></div></div>
+  </dialog><div id="opsPrintSheet" aria-hidden="true"></div>
 </body>
 </html>
