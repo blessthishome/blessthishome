@@ -1419,3 +1419,89 @@
   }
 }
 
+/* MOBILE SIDEBAR SCROLLING */
+
+@media (max-width: 860px) {
+  .sidebar {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+
+    padding-bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sidebar > * {
+    flex-shrink: 0;
+  }
+}
+
+/* FAMILY DISTRIBUTION REPORT — MOBILE DATE FIELDS */
+
+@media (max-width: 700px) {
+  #opsReportPanel {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #opsReportPanel .form-grid.two-columns {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #opsReportPanel .field {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #opsReportPanel input[type="date"] {
+    display: block !important;
+
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+
+    height: 54px !important;
+    min-height: 54px !important;
+    max-height: 54px !important;
+
+    margin: 0 !important;
+    padding: 0 0.85rem !important;
+
+    box-sizing: border-box !important;
+    border-radius: 14px !important;
+
+    font-size: 16px !important;
+    line-height: 54px !important;
+
+    -webkit-appearance: none !important;
+    appearance: none !important;
+
+    overflow: hidden !important;
+  }
+
+  #opsReportPanel input[type="date"]::-webkit-date-and-time-value {
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+  }
+
+  #opsReportPanel input[type="date"]::-webkit-datetime-edit {
+    display: flex;
+    align-items: center;
+    min-height: 0;
+    padding: 0;
+  }
+}
