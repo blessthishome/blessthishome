@@ -9,7 +9,7 @@
   const cleanTag = value => String(value || "").trim().toUpperCase();
   const empty = () => ({intake:false,triage:false,transfer:false,manage:false});
   let caps = empty(), epoch = 0, wired = false, catalog = [], lines = [], donor = null, recipient = null;
-  let queue = [], selected = new Set(), offset = 0, requestId = null, transferRetry = null;
+  let queue = [], selected = new Set(), offset = 0, requestId = null, transferRetry = null, scanBatch = false;
   let stream = null, frame = 0, scannerCallback = null, scannerGeneration = 0;
   let busy = new Set(), lastReceipt = null, active = null, pendingViewLoad = 0;
   const uuid = () => {
@@ -39,7 +39,7 @@
     return data;
   }
   async function operation(key,button,feedbackId,fn) {
-    if(busy.has(key))return;
+    if(busy.has(key)||(["scan","assign","transfer","queue"].includes(key)&&["scan","assign","transfer","queue"].some(k=>busy.has(k))))return;
     const token=epoch; busy.add(key);
     const controls=key==="receive"?Array.from(document.querySelectorAll('[data-view-panel="intake"] input, [data-view-panel="intake"] select, [data-view-panel="intake"] textarea, [data-view-panel="intake"] button')).map(el=>[el,el.disabled]):[];
     controls.forEach(([el])=>el.disabled=true);
@@ -57,7 +57,7 @@
   }
   function reset() {
     if(!$("opsDonorMode"))return;
-    epoch++;pendingViewLoad++;caps=empty();catalog=[];lines=[];donor=null;recipient=null;queue=[];selected.clear();offset=0;requestId=null;transferRetry=null;lastReceipt=null;active=null;busy.clear();stopCamera();
+    epoch++;pendingViewLoad++;caps=empty();catalog=[];lines=[];donor=null;recipient=null;queue=[];selected.clear();offset=0;scanBatch=false;requestId=null;transferRetry=null;lastReceipt=null;active=null;busy.clear();stopCamera();
     nav();
     for(const id of ["opsDonorSearch","opsFirst","opsLast","opsOrg","opsEmail","opsPhone","opsNotes","opsItemSearch","opsRecipientSearch","opsTransferNote"])if($(id))$(id).value="";
     for(const id of ["opsDonorResults","opsDonorSelected","opsRecipientResults","opsRecipientSelected","opsLines","opsQueue","opsReceipts","opsPeople","opsMappings","opsPrintPreview","opsPrintSheet","opsReportResult"])if($(id))$(id).replaceChildren();
@@ -70,6 +70,8 @@
     if($("opsDonorMode"))$("opsDonorMode").value="existing";
     if($("opsFilter"))$("opsFilter").value="open";
     if($("opsTransferDest"))$("opsTransferDest").value="Families";
+    if($("opsFamilyProgram"))$("opsFamilyProgram").value="";
+    visible("opsClearScanBatch",false);
     visible("opsDonorSelected",false);visible("opsRecipientSelected",false);updateDonorMode();updateTransferDest();
   }
   async function initialize() {
@@ -227,19 +229,43 @@
       };frame=requestAnimationFrame(tick);
     }catch(error){if(generation===scannerGeneration)feedback("opsCameraFeedback","Camera unavailable or permission denied. Enter the tag manually.",true);}
   }
-  function stateLabel(x){return x.transferred_at?"Transferred":x.destination||"Awaiting triage";}
+  function destinationLabel(destination){
+    return destination==="Families"?"Warehouse – Families":destination;
+  }
+  function stateLabel(x){
+    if(x.transferred_at)return x.destination==="Families"?"Distributed to family":"Transferred to "+destinationLabel(x.destination);
+    return destinationLabel(x.destination)||"Awaiting triage";
+  }
+  // Accumulate scanned records explicitly. Never alter inventory on a scan.
+  async function addScannedTag(code){
+    const token=epoch,load=++pendingViewLoad;
+    const records=await rpc("bth_ops_items",{p_status:"all",p_query:code,p_limit:10,p_offset:0});
+    if(token!==epoch||load!==pendingViewLoad||active!=="triage")return;
+    const row=(records||[]).find(x=>x.tag===code);
+    if(!row)throw new Error("Tag not found or not accessible.");
+    if(row.transferred_at)throw new Error("This tag has already left the warehouse.");
+    if(!scanBatch){queue=[];selected.clear();scanBatch=true;}
+    if(!queue.some(x=>x.tag===code)&&queue.length>=100)throw new Error("Confirm or clear this batch before adding more tags.");
+    queue=queue.filter(x=>x.tag!==code).concat(row);
+    selected.add(code);
+    $("opsItemSearch").value="";
+    $("opsItemCount").textContent=queue.length+" scanned tag(s)";
+    visible("opsClearScanBatch",true);visible("opsPrevious",false);visible("opsNext",false);
+    renderQueue();feedback("opsTriageFeedback","Tag selected: "+code);
+  }
   function selectedRows(){return queue.filter(x=>selected.has(x.tag)&&!x.transferred_at);}
   function updateSelection(){
     if(!$("opsSelectionCount"))return;
     const rows=selectedRows(),n=rows.length;
     $("opsSelectionCount").textContent=n+" selected";
     $("opsSelectAll").checked=queue.some(x=>!x.transferred_at)&&queue.filter(x=>!x.transferred_at).every(x=>selected.has(x.tag));
-    document.querySelectorAll("[data-ops-assign]").forEach(b=>b.disabled=!n||!caps.triage||busy.has("assign")||busy.has("transfer"));
-    $("opsClearAssignment").disabled=!n||!caps.triage||busy.has("assign")||busy.has("transfer");
-    $("opsConfirmTransfer").disabled=!n||!caps.transfer||busy.has("assign")||busy.has("transfer");
+    document.querySelectorAll("[data-ops-assign]").forEach(b=>b.disabled=!n||!caps.triage||busy.has("assign")||busy.has("transfer")||busy.has("scan")||busy.has("queue"));
+    $("opsClearAssignment").disabled=!n||!caps.triage||busy.has("assign")||busy.has("transfer")||busy.has("scan")||busy.has("queue");
+    $("opsConfirmTransfer").disabled=!n||!caps.transfer||busy.has("assign")||busy.has("transfer")||busy.has("scan")||busy.has("queue");
   }
   async function loadQueue(resetOffset=false){
     if(resetOffset)offset=0;const token=epoch,load=++pendingViewLoad;
+    scanBatch=false;visible("opsClearScanBatch",false);queue=[];
     selected.clear();updateSelection();$("opsQueue").textContent="Loading items…";
     const rows=await rpc("bth_ops_items",{p_status:$("opsFilter").value,p_query:text("opsItemSearch")||null,p_limit:100,p_offset:offset});
     if(token!==epoch||load!==pendingViewLoad)return;queue=rows||[];
@@ -263,19 +289,21 @@
   async function transfer(){
     const rows=selectedRows(),destination=$("opsTransferDest").value;
     if(!rows.length)throw new Error("Select items to transfer.");
-    if(rows.some(r=>r.destination!==destination))throw new Error("Every selected item must already be assigned to "+destination+".");
+    if(rows.some(r=>r.destination!==destination))throw new Error("Every selected item must already be assigned to "+destinationLabel(destination)+".");
     if(destination==="Families"&&!recipient)throw new Error("Select the family recipient.");
-    const payload={p_items:rows.map(r=>({tag:r.tag,version:r.version})),p_destination:destination,p_recipient_id:destination==="Families"?recipient.id:null,p_notes:text("opsTransferNote")||null};
-    if(!window.confirm("Confirm "+rows.reduce((n,r)=>n+Number(r.quantity),0)+" unit(s) physically left for "+destination+"? This will deduct stock."))return;
+    const program=destination==="Families"?$("opsFamilyProgram")?.value:null;
+    if(destination==="Families"&&!["Abundance Giving","Full Setup"].includes(program))throw new Error("Select the family program.");
+    const payload={p_items:rows.map(r=>({tag:r.tag,version:r.version})),p_destination:destination,p_recipient_id:destination==="Families"?recipient.id:null,p_notes:text("opsTransferNote")||null,p_family_program:program};
+    if(!window.confirm("Confirm "+rows.reduce((n,r)=>n+Number(r.quantity),0)+" unit(s) physically left for "+(program||destination)+"? This will deduct stock."))return;
     const key=JSON.stringify(payload);if(!transferRetry||transferRetry.key!==key)transferRetry={key,id:uuid()};
-    await rpc("bth_ops_transfer",{p_request_id:transferRetry.id,...payload});transferRetry=null;recipient=null;visible("opsRecipientSelected",false);$("opsRecipientResults").replaceChildren();$("opsRecipientSearch").value="";$("opsTransferNote").value="";
+    await rpc("bth_ops_transfer_program",{p_request_id:transferRetry.id,...payload});transferRetry=null;recipient=null;visible("opsRecipientSelected",false);$("opsRecipientResults").replaceChildren();$("opsRecipientSearch").value="";$("opsTransferNote").value="";if($("opsFamilyProgram"))$("opsFamilyProgram").value="";
     feedback("opsTriageFeedback","Transfer recorded. Inventory and distribution history updated.");await loadQueue(false);
   }
   async function report(){
     const f=text("opsReportFrom"),t=text("opsReportTo");if(!f||!t||f>t)throw new Error("Choose a valid date range.");
     const r=await rpc("bth_ops_report",{p_from:f,p_to:t});
     const denom=Number(r.received)-Number(r.store_assigned)-Number(r.consignment_assigned),pct=denom>0?(100*Number(r.families_transferred)/denom).toFixed(1)+"%":"—";
-    const entries=[["Received",r.received],["Assigned to store",r.store_assigned],["Assigned to consignment",r.consignment_assigned],["Family-eligible (including unassigned)",denom],["Actually distributed to families",r.families_transferred],["Awaiting triage",r.unassigned]];
+    const entries=[["Received",r.received],["Assigned to store",r.store_assigned],["Assigned to consignment",r.consignment_assigned],["Family-eligible (including unassigned)",denom],["Actually distributed to families",r.families_transferred],["Abundance Giving",r.abundance_transferred??"—"],["Full Setup",r.full_setup_transferred??"—"],["Unclassified family distributions",r.unclassified_family_transferred??"—"],["Awaiting triage",r.unassigned]];
     $("opsReportResult").innerHTML='<div class="ops-report-number"><strong>'+esc(pct)+'</strong><span>Family distribution rate</span></div><dl class="ops-report-list">'+entries.map(x=>'<div><dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd></div>').join("")+'</dl><p class="muted">Based on the new tagged intake cohort received in the selected dates, with transfers recorded through today. Bags/boxes count as units. '+(Number(r.unassigned)>0?"Provisional until all items are assigned.":"")+'</p>';
   }
   async function loadPeople(){
@@ -325,7 +353,8 @@
     action("opsSearchItems","queue","opsTriageFeedback",()=>loadQueue(true));
     bind("opsItemSearch","keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("opsSearchItems").click();}});
     bind("opsFilter","change",()=>$("opsSearchItems").click());
-    bind("opsScanSearch","click",()=>void scan(code=>{$("opsItemSearch").value=code;$("opsFilter").value="all";$("opsSearchItems").click();}));
+    bind("opsScanSearch","click",()=>{if(!busy.has("queue")&&!busy.has("scan")&&!busy.has("assign")&&!busy.has("transfer"))void scan(code=>void operation("scan",$("opsScanSearch"),"opsTriageFeedback",()=>addScannedTag(code)));});
+    action("opsClearScanBatch","queue","opsTriageFeedback",()=>loadQueue(true));
     action("opsPrevious","queue","opsTriageFeedback",async()=>{offset=Math.max(0,offset-100);await loadQueue(false);});
     action("opsNext","queue","opsTriageFeedback",async()=>{offset+=100;await loadQueue(false);});
     bind("opsQueue","change",e=>{const c=e.target.closest("[data-ops-check]");if(c){if(c.checked)selected.add(c.dataset.opsCheck);else selected.delete(c.dataset.opsCheck);updateSelection();}});
