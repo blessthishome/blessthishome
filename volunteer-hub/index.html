@@ -77,8 +77,8 @@
   ></script>
 
   <link rel="stylesheet" href="./css/operations.css">
-  <script defer src="./vendor/qr.bundle.js"></script>
-  <script defer src="./js/operations.js"></script>
+<script defer src="./vendor/qr.bundle.js"></script>
+<script defer src="./js/operations.js?v=20261217-3"></script>
   <script
     defer
     src="./js/app.js"
@@ -2352,14 +2352,14 @@
         <div class="panel bth-ops-stack bth-ops-section"><div class="bth-ops-heading"><h2>Recent donations</h2><button class="button button-secondary" id="opsRefreshReceipts" type="button">Refresh</button></div><div id="opsReceipts" class="bth-ops-stack" aria-live="polite"></div></div>
       </section>
       <section class="view bth-ops-view" data-view-panel="triage">
-        <header class="view-heading"><div><h1 id="opsTriageTitle">Donation Triage</h1><p>Assign a destination, then confirm only when items actually leave the warehouse.</p></div></header>
-        <div class="panel bth-ops-stack">
-          <div class="form-grid two-columns">
-            <label class="field"><span>Status</span><select id="opsFilter"><option value="open">All awaiting transfer</option><option value="unassigned">Awaiting triage</option><option value="assigned">Assigned</option><option value="transferred">Transferred</option><option value="all">All records</option></select></label>
-            <label class="field"><span>Search item or tag</span><input id="opsItemSearch" type="search" maxlength="100" placeholder="Item name or BTH tag"></label>
-          </div>
-          <div class="bth-ops-actions"><button class="button button-primary" id="opsScanSearch" type="button">Scan QR tag</button><button class="button button-secondary" id="opsSearchItems" type="button">Search / Refresh</button></div>
-          <div id="opsItemCount" class="muted" aria-live="polite"></div>
+  <header class="view-heading"><div><h1 id="opsTriageTitle">Donation Triage</h1><p>Assign the intended destination. Scan and confirm a separate outgoing distribution when items physically leave the warehouse.</p></div></header>
+  <div class="panel bth-ops-stack">
+    <div class="form-grid two-columns">
+      <label class="field"><span>Status</span><select id="opsFilter"><option value="open">All awaiting transfer</option><option value="unassigned">Awaiting triage</option><option value="assigned">Assigned</option><option value="transferred">Transferred</option><option value="all">All records</option></select></label>
+      <label class="field"><span>Search item or tag</span><input id="opsItemSearch" type="search" maxlength="100" placeholder="Item name or BTH tag"></label>
+    </div>
+    <div class="bth-ops-actions"><button class="button button-primary" id="opsScanSearch" type="button">Scan / add QR tag</button><button class="button button-secondary" id="opsSearchItems" type="button">Search / Refresh</button><button class="button button-secondary is-hidden" id="opsClearScanBatch" type="button">Clear scan batch</button></div>
+    <div id="opsItemCount" class="muted" aria-live="polite"></div>
           <div class="bth-ops-toolbar">
             <label class="bth-ops-check"><input id="opsSelectAll" type="checkbox"> Select available items</label>
             <strong id="opsSelectionCount">0 selected</strong>
@@ -2368,22 +2368,23 @@
           <div class="bth-ops-actions"><button class="button button-secondary is-hidden" id="opsPrevious" type="button">Previous</button><button class="button button-secondary is-hidden" id="opsNext" type="button">Next</button></div>
         </div>
         <div class="panel bth-ops-stack bth-ops-section" id="opsAssignPanel">
-          <h2>Assign destination</h2><p class="muted">Assignment does not change stock.</p>
-          <div class="bth-ops-destinations"><button class="button button-secondary ops-dest-families" data-ops-assign="Families" type="button">Families</button><button class="button button-secondary ops-dest-store" data-ops-assign="Resale With Heart" type="button">Resale With Heart</button><button class="button button-secondary ops-dest-consignment" data-ops-assign="Consignment" type="button">Consignment</button></div>
-          <button class="text-button" id="opsClearAssignment" type="button">Return selected items to triage</button>
-        </div>
-        <div class="panel bth-ops-stack bth-ops-section" id="opsTransferPanel">
-          <h2>Confirm physical transfer</h2>
-          <label class="field"><span>Destination</span><select id="opsTransferDest"><option value="Families">Families</option><option value="Resale With Heart">Resale With Heart</option><option value="Consignment">Consignment</option></select></label>
-          <div id="opsFamilyFields" class="bth-ops-stack">
-            <label class="field"><span>Family recipient</span><input type="search" id="opsRecipientSearch" placeholder="Search existing recipient" maxlength="100"></label>
-            <button class="button button-secondary" id="opsFindRecipient" type="button">Find recipient</button>
-            <div id="opsRecipientResults" class="bth-ops-stack"></div><div id="opsRecipientSelected" class="bth-ops-selected is-hidden"></div>
-          </div>
-          <label class="field"><span>Transfer note (optional)</span><textarea id="opsTransferNote" rows="2" maxlength="1000"></textarea></label>
-          <button class="button button-primary" id="opsConfirmTransfer" type="button">Confirm transfer</button>
-          <p class="muted">This records a distribution and deducts the selected quantity from warehouse inventory.</p>
-        </div>
+  <h2>Assign destination</h2><p class="muted">Warehouse – Families keeps items available for future family deliveries. Assigning a destination does not change stock.</p>
+  <div class="bth-ops-destinations"><button class="button button-secondary ops-dest-families" data-ops-assign="Families" type="button">Warehouse – Families</button><button class="button button-secondary ops-dest-store" data-ops-assign="Resale With Heart" type="button">Resale With Heart</button><button class="button button-secondary ops-dest-consignment" data-ops-assign="Consignment" type="button">Consignment</button></div>
+  <button class="text-button" id="opsClearAssignment" type="button">Return selected items to triage</button>
+</div>
+<div class="panel bth-ops-stack bth-ops-section" id="opsTransferPanel">
+  <h2>Outgoing inventory</h2>
+  <label class="field"><span>Destination</span><select id="opsTransferDest"><option value="Families">Family Distribution</option><option value="Resale With Heart">Resale With Heart</option><option value="Consignment">Consignment</option></select></label>
+  <div id="opsFamilyFields" class="bth-ops-stack">
+    <label class="field"><span>Family program</span><select id="opsFamilyProgram"><option value="">Select program</option><option value="Abundance Giving">Abundance Giving</option><option value="Full Setup">Full Setup</option></select></label>
+    <label class="field"><span>Family recipient</span><input type="search" id="opsRecipientSearch" placeholder="Search existing recipient" maxlength="100"></label>
+    <button class="button button-secondary" id="opsFindRecipient" type="button">Find recipient</button>
+    <div id="opsRecipientResults" class="bth-ops-stack"></div><div id="opsRecipientSelected" class="bth-ops-selected is-hidden"></div>
+  </div>
+  <label class="field"><span>Transfer note (optional)</span><textarea id="opsTransferNote" rows="2" maxlength="1000"></textarea></label>
+  <button class="button button-primary" id="opsConfirmTransfer" type="button">Confirm transfer</button>
+  <p class="muted">Confirm only for an actual outgoing distribution or transfer. This deducts warehouse stock once. Store and consignment transfers are not sales.</p>
+</div>
         <p id="opsTriageFeedback" class="form-feedback" role="status" aria-live="polite"></p>
         <div class="panel bth-ops-stack bth-ops-section" id="opsReportPanel">
           <h2>Family distribution report</h2>
