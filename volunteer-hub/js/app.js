@@ -739,6 +739,10 @@ function isAdministrator() {
     viewName,
     options = {}
   ) {
+    if (window.BTHOps?.isOpsView(viewName) && !window.BTHOps.canOpen(viewName)) {
+      showAppFeedback("Operational permission is required.", "error");
+      return;
+    }
     if (
       ["manage", "reports"].includes(
         viewName
@@ -760,6 +764,8 @@ function isAdministrator() {
     if (!panel) {
       return;
     }
+
+    window.BTHOps?.leaveView(viewName);
 
     document
       .querySelectorAll(
@@ -785,6 +791,7 @@ function isAdministrator() {
       });
 
     appState.activeView = viewName;
+    if (window.BTHOps?.isOpsView(viewName)) void window.BTHOps.enterView(viewName);
     ++notificationLoad;
     if (viewName === "profile") void loadNotificationPanel("personal");
     if (viewName === "manage") void loadNotificationPanel("organization");
@@ -8019,6 +8026,7 @@ byId(
 
     try {
       wireInterface();
+      try { window.BTHOps?.reset(); } catch (error) { console.warn("Operations reset:", error); }
 
       await dataApi.initializeData();
 
@@ -8051,6 +8059,8 @@ if (hasAdministrativeAccess()) {
     scroll: false
   }
 );
+      // Load independent operations permissions after the existing Hub is ready.
+      void window.BTHOps?.initialize();
     } catch (error) {
       console.error(
         "Application entry failed:",
