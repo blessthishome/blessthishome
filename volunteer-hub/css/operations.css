@@ -47,13 +47,53 @@
 @media(max-width:800px) {.bth-ops-layout {grid-template-columns:minmax(0,1fr);} .bth-ops-destinations {grid-template-columns:minmax(0,1fr);}}
 @media(max-width:480px) {.ops-item-fields {grid-template-columns:minmax(0,1fr);} .bth-ops-actions>.button {flex:1;min-width:0;} .ops-label-grid {grid-template-columns:repeat(2,minmax(0,1fr));} .bth-ops-inline .button {width:100%;} }
 @media print {
-  body.bth-ops-printing {background:#fff!important;color:#111!important;margin:0!important;padding:0!important;overflow:visible!important;}
-  body.bth-ops-printing>*:not(#opsPrintSheet) {display:none!important;}
-  body.bth-ops-printing #opsPrintSheet {display:block!important;position:static!important;width:100%;padding:0;margin:0;}
-  #opsPrintSheet .ops-label-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:4mm;}
-  #opsPrintSheet .ops-label {height:53mm;padding:3mm;break-inside:avoid;}
-  #opsPrintSheet .ops-label img {width:33mm;height:33mm;}
-  #opsPrintSheet .ops-label strong {font-size:10pt;}
-  #opsPrintSheet .ops-label span {font-size:9pt;}
+  body:is(.bth-ops-printing, :has(> #opsPrintDialog[open])) {
+    background: #fff !important;
+    color: #111 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
 
+  body:is(.bth-ops-printing, :has(> #opsPrintDialog[open])) > :not(#opsPrintSheet) {
+    display: none !important;
+  }
+
+  body:is(.bth-ops-printing, :has(> #opsPrintDialog[open])) > #opsPrintSheet {
+    display: block !important;
+    position: static !important;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+
+  #opsPrintDialog::backdrop {
+    display: none !important;
+    background: transparent !important;
+  }
+
+  #opsPrintSheet .ops-label-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4mm;
+  }
+
+  #opsPrintSheet .ops-label {
+    height: 53mm;
+    padding: 3mm;
+    break-inside: avoid;
+  }
+
+  #opsPrintSheet .ops-label img {
+    width: 33mm;
+    height: 33mm;
+  }
+
+  #opsPrintSheet .ops-label strong {
+    font-size: 10pt;
+  }
+
+  #opsPrintSheet .ops-label span {
+    font-size: 9pt;
+  }
 }
